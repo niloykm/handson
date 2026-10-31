@@ -21,6 +21,8 @@ import DateDisplay from '../../components/DateDisplay';
 import PageWrapper from "../../components/PageWrapper";
 import MapComponent from "../../components/MapComponent";
 import Pagination from "../../components/Pagination";
+import MutualAidCard from "../../components/MutualAidCard";
+import { SEED_MUTUAL_AID } from "../../data/handsonSeedData";
 
 function CommunityHelp() {
   const router = useRouter();
@@ -73,8 +75,8 @@ function CommunityHelp() {
   }, []);
 
   useEffect(() => {
-    if (helpRequests && Array.isArray(helpRequests)) {
-      let filtered = [...helpRequests];
+    const rawRequests = helpRequests && helpRequests.length > 0 ? helpRequests : SEED_MUTUAL_AID;
+    let filtered = [...rawRequests];
       if (filters.urgency !== "all") filtered = filtered.filter(r => r.urgencyLevel === filters.urgency);
       if (filters.category !== "all") filtered = filtered.filter(r => r.category?.toLowerCase() === filters.category.toLowerCase());
       
@@ -91,7 +93,6 @@ function CommunityHelp() {
         });
       }
       setFilteredRequests(filtered);
-    }
   }, [helpRequests, userData, filters, isLoggedIn, searchQuery]);
 
   const totalPages = Math.ceil(filteredRequests.length / pageSize);
@@ -325,104 +326,20 @@ function CommunityHelp() {
                     >
                       {paginatedRequests.map((request) => {
                         const reqId = request._id || request.id;
-                        const userId = userData?._id || userData?.id;
-                        const isOwner = isLoggedIn && userId && (request.createdBy?._id || request.createdBy?.id) === userId;
-                        const isOffered = hasUserOfferedHelp(reqId);
+                        const isOffered = hasUserOfferedHelp ? hasUserOfferedHelp(reqId) : false;
 
                         return (
-                          <motion.div 
-                            layout
-                            initial={{ opacity: 0, y: 8 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            exit={{ opacity: 0, scale: 0.98 }}
-                            transition={{ duration: 0.2, ease: [0.4, 0, 0.2, 1] }}
-                            key={reqId}
-                            className="card-saas flex flex-col justify-between gap-3 mb-3"
-                          >
-                          <div>
-                            <div className="flex justify-between items-start mb-2 gap-2">
-                              <div className="flex flex-wrap gap-1.5 items-center">
-                                <span className={`px-2 py-0.5 rounded-full text-[10px] font-semibold border ${
-                                  request.urgencyLevel === 'urgent' 
-                                    ? 'bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 border-rose-200/50 dark:border-rose-800/40' 
-                                    : request.urgencyLevel === 'medium' 
-                                      ? 'bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border-amber-200/50 dark:border-amber-800/40' 
-                                      : 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200/50 dark:border-emerald-800/40'
-                                }`}>
-                                  {request.urgencyLevel || "Normal"}
-                                </span>
-                                <span className="px-2 py-0.5 rounded-full text-[10px] font-medium bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400">
-                                  {request.category || "General"}
-                                </span>
-                              </div>
-                              <div className="text-[11px] font-medium text-zinc-400 flex items-center gap-1 shrink-0">
-                                <Clock size={11} /> <DateDisplay date={request.createdAt} />
-                              </div>
-                            </div>
-
-                            <h3 className="text-base font-semibold text-zinc-900 dark:text-white mb-1">
-                              {request.title}
-                            </h3>
-                            <p className="text-zinc-600 dark:text-zinc-400 text-xs line-clamp-2 leading-relaxed mb-3">
-                              {request.description}
-                            </p>
+                          <div key={reqId} className="mb-3.5">
+                            <MutualAidCard
+                              request={request}
+                              hasOffered={isOffered}
+                              onOfferSubmitted={(id) => {
+                                if (offerHelp) offerHelp(id);
+                              }}
+                            />
                           </div>
-
-                          <div className="flex items-center justify-between pt-3 border-t border-zinc-100 dark:border-zinc-800/60 text-xs">
-                            <div className="flex items-center gap-3 text-zinc-500 truncate">
-                              <span className="flex items-center gap-1 truncate">
-                                <MapPin size={12} className="text-emerald-500 shrink-0" />
-                                <span className="truncate">{request.location}</span>
-                              </span>
-                              <span className="hidden sm:flex items-center gap-1 truncate">
-                                <User size={12} className="text-zinc-400 shrink-0" />
-                                <span className="truncate">{request.createdBy?.name || "Neighbor"}</span>
-                              </span>
-                            </div>
-
-                            <div className="flex items-center gap-2 shrink-0">
-                              {isOwner ? (
-                                <button 
-                                  onClick={() => handleDelete(reqId)}
-                                  className="btn-saas text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/30 !h-8 !px-2.5"
-                                  title="Delete Request"
-                                >
-                                  <Trash2 size={14} />
-                                </button>
-                              ) : (
-                                <>
-                                  <button 
-                                    onClick={() => {
-                                      if (!isLoggedIn) {
-                                        toast.info("Please sign in to message volunteers");
-                                        router.push("/login");
-                                      } else {
-                                        router.push("/chat");
-                                      }
-                                    }}
-                                    className="btn-saas btn-secondary !h-8 !px-3 text-xs"
-                                  >
-                                    <MessageSquare size={13} />
-                                    <span>Chat</span>
-                                  </button>
-                                  <button 
-                                    onClick={() => handleOfferHelpClick(request)}
-                                    disabled={processingRequest === reqId}
-                                    className={`btn-saas !h-8 !px-3 text-xs ${
-                                      isOffered 
-                                        ? 'btn-outline border-emerald-500/40 text-emerald-600 dark:text-emerald-400' 
-                                        : 'btn-primary'
-                                    }`}
-                                  >
-                                    {isOffered ? "Help Offered ✓" : "Offer Support"}
-                                  </button>
-                                </>
-                              )}
-                            </div>
-                          </div>
-                        </motion.div>
-                      );
-                    })}
+                        );
+                      })}
                     </motion.div>
                   </AnimatePresence>
 

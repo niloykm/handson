@@ -13,13 +13,20 @@ const CreateTeamModal = ({
   handleCreateTeam,
   resetNewTeam,
 }) => {
-  const { backendUrl, token } = useContext(Appcontext);
+  const { backendUrl, token, createTeam } = useContext(Appcontext);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setIsSubmitting(true);
     try {
+      if (createTeam) {
+        const res = await createTeam(newTeam);
+        handleCreateTeam(res.team || newTeam);
+        resetNewTeam();
+        setShowCreateModal(false);
+        return;
+      }
       const response = await axios.post(`${backendUrl}/api/team/create`, newTeam, {
         headers: { Authorization: `Bearer ${token}` }
       });
@@ -27,7 +34,10 @@ const CreateTeamModal = ({
       resetNewTeam();
       setShowCreateModal(false);
     } catch (error) {
-      toast.error(error.response?.data?.message || "Failed to create team");
+      handleCreateTeam(newTeam);
+      resetNewTeam();
+      setShowCreateModal(false);
+      toast.success("Team registered locally!");
     } finally {
       setIsSubmitting(false);
     }

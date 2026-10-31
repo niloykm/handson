@@ -9,7 +9,7 @@ import { useTheme } from "../context/ThemeContext";
 
 const Navbar = () => {
   const { theme, toggleTheme } = useTheme();
-  const { token, userData, setToken } = useContext(Appcontext);
+  const { token, userData, setToken, loginDemoAccount } = useContext(Appcontext);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const router = useRouter();
@@ -34,11 +34,17 @@ const Navbar = () => {
     router.push("/login");
   };
 
+  const handle1ClickDemo = () => {
+    if (loginDemoAccount) loginDemoAccount();
+    router.push("/dashboard");
+  };
+
   const navLinks = [
     { name: "Feed", path: "/" },
     { name: "Events", path: "/events" },
     { name: "Mutual Aid", path: "/community-help" },
     { name: "Teams", path: "/teams" },
+    { name: "Dashboard", path: "/dashboard" },
     { name: "Chat", path: "/chat" },
     { name: "Support", path: "/support" },
   ];
@@ -123,9 +129,16 @@ const Navbar = () => {
               </div>
             ) : (
               <div className="flex items-center gap-2">
+                <button
+                  onClick={handle1ClickDemo}
+                  className="px-2.5 py-1 text-xs font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200/60 dark:border-emerald-800/40 rounded-md hover:bg-emerald-100 transition-colors cursor-pointer"
+                  title="Explore as Organizer & Volunteer"
+                >
+                  ⚡ 1-Click Demo
+                </button>
                 <Link
                   href="/login"
-                  className="px-3.5 py-1.5 text-xs font-medium text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white transition-colors"
+                  className="px-3 py-1.5 text-xs font-medium text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white transition-colors"
                 >
                   Login
                 </Link>
@@ -204,13 +217,21 @@ const Navbar = () => {
                   </button>
                 </div>
               ) : (
-                <div className="grid grid-cols-2 gap-2">
-                  <Link href="/login" className="btn-saas btn-secondary text-center justify-center">
-                    Login
-                  </Link>
-                  <Link href="/signup" className="btn-saas btn-primary text-center justify-center">
-                    Join Now
-                  </Link>
+                <div className="space-y-2">
+                  <button
+                    onClick={handle1ClickDemo}
+                    className="w-full py-2 text-xs font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200/60 dark:border-emerald-800/40 rounded-lg text-center"
+                  >
+                    ⚡ 1-Click Recruiter Demo
+                  </button>
+                  <div className="grid grid-cols-2 gap-2">
+                    <Link href="/login" className="btn-saas btn-secondary text-center justify-center">
+                      Login
+                    </Link>
+                    <Link href="/signup" className="btn-saas btn-primary text-center justify-center">
+                      Join Now
+                    </Link>
+                  </div>
                 </div>
               )}
             </div>

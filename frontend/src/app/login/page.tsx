@@ -11,7 +11,7 @@ import { toast } from "react-toastify";
 import PageWrapper from "../../components/PageWrapper";
 
 const Login = () => {
-  const { backendUrl, setToken } = useContext(Appcontext);
+  const { backendUrl, setToken, loginDemoAccount } = useContext(Appcontext);
   const router = useRouter();
   const [formData, setFormData] = useState({ email: "", password: "" });
   const [loading, setLoading] = useState(false);
@@ -108,13 +108,27 @@ const Login = () => {
           animate={{ opacity: 1, y: 0 }}
           className="w-full max-w-sm card-saas !p-6 shadow-sm"
         >
-          <div className="text-center mb-6">
+          <div className="text-center mb-5">
             <div className="w-9 h-9 rounded-md bg-emerald-600 dark:bg-emerald-500 text-white font-bold flex items-center justify-center mx-auto mb-3 text-base shadow-xs">
               H
             </div>
             <h2 className="text-lg font-bold text-zinc-900 dark:text-white tracking-tight">Welcome Back</h2>
             <p className="text-zinc-500 dark:text-zinc-400 text-xs mt-0.5">Sign in to your HandsOn volunteer account</p>
           </div>
+
+          {/* 1-Click Recruiter Demo Button */}
+          <button
+            type="button"
+            onClick={() => {
+              if (loginDemoAccount) loginDemoAccount();
+              toast.success("Welcome, Niloy Kumar (Lead Organizer & Volunteer)!");
+              router.push("/dashboard");
+            }}
+            className="w-full mb-4 py-2.5 px-3 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-semibold text-xs flex items-center justify-center gap-2 shadow-sm transition-all cursor-pointer"
+          >
+            <Sparkles size={14} />
+            <span>⚡ 1-Click Demo (Explore as Organizer)</span>
+          </button>
 
           <form className="space-y-3.5" onSubmit={handleSubmit}>
             <div className="space-y-1">

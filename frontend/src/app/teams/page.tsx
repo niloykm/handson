@@ -11,6 +11,7 @@ import { Users, Globe, Trophy, Plus, Smile } from "lucide-react";
 import { toast } from "react-toastify";
 import PageWrapper from "../../components/PageWrapper";
 import Pagination from "../../components/Pagination";
+import { SEED_TEAMS, getStoredTeams } from "../../data/handsonSeedData";
 
 function Teams() {
   const { backendUrl, token, isLoggedIn } = useContext(Appcontext);
@@ -83,11 +84,19 @@ function Teams() {
         topData = res.data?.teams || res.data || [];
       }
 
-      setMyTeams(Array.isArray(myData) ? myData : []);
-      setPublicTeams(Array.isArray(publicData) ? publicData : []);
-      setTopTeams(Array.isArray(topData) ? topData : []);
+      const stored = getStoredTeams();
+      const validPublic = Array.isArray(publicData) && publicData.length > 0 ? publicData : stored;
+      const validTop = Array.isArray(topData) && topData.length > 0 ? topData : [...stored].sort((a, b) => b.hoursContributed - a.hoursContributed);
+      const validMy = Array.isArray(myData) && myData.length > 0 ? myData : stored.slice(0, 2);
+
+      setMyTeams(validMy);
+      setPublicTeams(validPublic);
+      setTopTeams(validTop);
     } catch (err) {
-      toast.error("Failed to load teams");
+      const stored = getStoredTeams();
+      setMyTeams(stored.slice(0, 2));
+      setPublicTeams(stored);
+      setTopTeams(stored);
     } finally {
       setLoading(false);
     }

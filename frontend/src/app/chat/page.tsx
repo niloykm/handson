@@ -9,10 +9,10 @@ import { seedUsers } from "@/lib/data";
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Lock } from "lucide-react";
+import { Lock, Sparkles } from "lucide-react";
 
 const ChatPage = () => {
-  const { token, userData } = useContext(Appcontext);
+  const { token, userData, loginDemoAccount } = useContext(Appcontext);
   const router = useRouter();
   const [mounted, setMounted] = useState(false);
 
@@ -67,12 +67,18 @@ const ChatPage = () => {
             <p className="text-xs text-zinc-500 dark:text-zinc-400 mb-6">
               Please sign in to access direct volunteer messaging and coordinate community initiatives.
             </p>
-            <div className="flex gap-3 justify-center">
-              <Link href="/login" className="btn-saas btn-primary text-xs px-6">
+            <div className="flex flex-col sm:flex-row gap-2 justify-center">
+              <button
+                onClick={() => {
+                  if (loginDemoAccount) loginDemoAccount();
+                }}
+                className="btn-saas btn-primary text-xs px-4 justify-center"
+              >
+                <Sparkles size={13} />
+                <span>⚡ 1-Click Demo Unlock</span>
+              </button>
+              <Link href="/login" className="btn-saas btn-secondary text-xs px-4 justify-center">
                 Sign In
-              </Link>
-              <Link href="/signup" className="btn-saas btn-secondary text-xs px-6">
-                Create Account
               </Link>
             </div>
           </div>

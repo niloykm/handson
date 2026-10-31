@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { seedHelpRequests } from "@/lib/data";
+import { SEED_MUTUAL_AID } from "@/data/handsonSeedData";
 
 export const dynamic = "force-dynamic";
 
@@ -9,15 +9,15 @@ export async function GET(req: NextRequest) {
   const limit = parseInt(searchParams.get("limit") || "10", 10);
 
   const start = (page - 1) * limit;
-  const paginatedRequests = seedHelpRequests.slice(start, start + limit);
+  const paginatedRequests = SEED_MUTUAL_AID.slice(start, start + limit);
 
   return NextResponse.json({
     success: true,
-    helpRequests: seedHelpRequests,
+    helpRequests: SEED_MUTUAL_AID,
     data: paginatedRequests,
-    total: seedHelpRequests.length,
+    total: SEED_MUTUAL_AID.length,
     page,
     limit,
-    totalPages: Math.ceil(seedHelpRequests.length / limit)
+    totalPages: Math.ceil(SEED_MUTUAL_AID.length / limit)
   });
 }

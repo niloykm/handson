@@ -32,7 +32,8 @@ export default function ProfilePage() {
     updateUserProfile,
     fetchAllEvents,
     fetchAllTeams,
-    fetchAllHelpRequests
+    fetchAllHelpRequests,
+    loginDemoAccount
   } = useContext(Appcontext) || {};
 
   const router = useRouter();
@@ -86,11 +87,18 @@ export default function ProfilePage() {
               Please sign in to access your volunteer profile dashboard and manage your activities.
             </p>
             <div className="space-y-2">
-              <Link href="/login" className="btn-saas btn-primary w-full text-xs justify-center">
+              <button
+                onClick={() => {
+                  if (loginDemoAccount) loginDemoAccount();
+                  toast.success("Demo Mode Activated!");
+                }}
+                className="btn-saas btn-primary w-full text-xs justify-center cursor-pointer"
+              >
+                <Sparkles size={13} />
+                <span>⚡ 1-Click Demo Login</span>
+              </button>
+              <Link href="/login" className="btn-saas btn-secondary w-full text-xs justify-center">
                 Sign In
-              </Link>
-              <Link href="/signup" className="btn-saas btn-secondary w-full text-xs justify-center">
-                Create Account
               </Link>
             </div>
           </div>

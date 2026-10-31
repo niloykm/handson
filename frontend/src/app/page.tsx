@@ -1,54 +1,15 @@
 "use client";
-import React, { useEffect, useRef } from "react";
+import React, { useRef } from "react";
 import Link from "next/link";
-import { motion, useInView, animate } from "framer-motion";
 import CommunityRequests from "../components/home/CommunityRequests";
 import FeaturedEvents from "../components/home/FeaturedEvents";
 import HeroSection from "../components/home/HeroSection";
-import { ArrowRight, Calendar, Heart, Users, Sparkles, ShieldCheck } from "lucide-react";
+import ImpactTicker from "../components/home/ImpactTicker";
+import MapExplorer from "../components/MapExplorer";
+import { ArrowRight, Calendar, Heart, Users, Sparkles, MapPin } from "lucide-react";
 import PageWrapper from "../components/PageWrapper";
 
-
-function StatCounter({ value, label }: { value: string; label: string }) {
-  const ref = useRef<HTMLDivElement>(null);
-  const isInView = useInView(ref, { once: true, margin: "-40px" });
-
-  useEffect(() => {
-    if (!isInView || !ref.current) return;
-    const numMatch = value.match(/[\d,.]+/);
-    if (!numMatch) return;
-    
-    const numeric = parseFloat(numMatch[0].replace(/,/g, ''));
-    const suffix = value.replace(/[\d,.]+/, '');
-
-    const controls = animate(0, numeric, {
-      duration: 1.8,
-      ease: [0.16, 1, 0.3, 1],
-      onUpdate(latest) {
-        if (ref.current) {
-          const valStr = Math.floor(latest).toLocaleString();
-          ref.current.textContent = valStr + suffix;
-        }
-      }
-    });
-
-    return () => controls.stop();
-  }, [isInView, value]);
-
-  return (
-    <div className="text-center p-4 rounded-xl border border-zinc-200/60 dark:border-zinc-800/60 bg-white/60 dark:bg-zinc-900/40 backdrop-blur-xs">
-      <div ref={ref} className="text-2xl md:text-3xl font-semibold text-zinc-900 dark:text-white tracking-tight mb-0.5">
-        {value}
-      </div>
-      <div className="text-xs font-medium text-zinc-500 dark:text-zinc-400 uppercase tracking-wider">
-        {label}
-      </div>
-    </div>
-  );
-}
-
 export default function Home() {
-  const statsRef = useRef<HTMLDivElement>(null);
   const eventsRef = useRef<HTMLDivElement>(null);
   const ctaRef = useRef<HTMLDivElement>(null);
 
@@ -59,21 +20,8 @@ export default function Home() {
         {/* Hero Section */}
         <HeroSection />
 
-        {/* Community Stats Band */}
-        <section ref={statsRef} className="py-10 bg-zinc-50/60 dark:bg-zinc-950/40 border-b border-zinc-200/70 dark:border-zinc-800/80">
-          <div className="container mx-auto px-4 md:px-6 lg:px-8 max-w-7xl">
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-              {[
-                { label: "Active Volunteers", val: "2,400+" },
-                { label: "Hours Donated", val: "15,000+" },
-                { label: "Impact Projects", val: "450+" },
-                { label: "Lives Touched", val: "10,000+" },
-              ].map((stat, i) => (
-                <StatCounter key={i} value={stat.val} label={stat.label} />
-              ))}
-            </div>
-          </div>
-        </section>
+        {/* Live Community Impact Ticker (Replaces Redundant & Contradictory Stats Banner) */}
+        <ImpactTicker />
 
         {/* Upcoming Opportunities */}
         <section ref={eventsRef} className="py-14 bg-white dark:bg-zinc-950 border-b border-zinc-200/70 dark:border-zinc-800/80 relative overflow-hidden">
@@ -100,8 +48,30 @@ export default function Home() {
           </div>
         </section>
 
+        {/* Interactive Neighborhood Map Discovery Section */}
+        <section className="py-14 bg-zinc-50/50 dark:bg-zinc-900/30 border-b border-zinc-200/70 dark:border-zinc-800/80">
+          <div className="container mx-auto px-4 md:px-6 lg:px-8 max-w-7xl">
+            <div className="flex flex-col md:flex-row justify-between items-start md:items-end mb-6 gap-4">
+              <div className="space-y-1.5">
+                <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200/50 dark:border-emerald-800/40 text-xs font-medium">
+                  <MapPin size={13} />
+                  <span>Hyper-Local Map Discovery</span>
+                </div>
+                <h2 className="text-2xl md:text-3xl font-bold text-zinc-900 dark:text-white tracking-tight">
+                  Explore Initiatives by <span className="text-emerald-600 dark:text-emerald-400">Neighborhood Map</span>.
+                </h2>
+              </div>
+              <p className="text-xs text-zinc-500 max-w-md">
+                Live interactive spatial map powered by Leaflet. Click any pin to inspect the initiative and claim an instant volunteer pass.
+              </p>
+            </div>
+
+            <MapExplorer height="460px" />
+          </div>
+        </section>
+
         {/* Community Help / Direct Mutual Aid */}
-        <section className="py-14 bg-zinc-50/50 dark:bg-zinc-900/20 border-b border-zinc-200/70 dark:border-zinc-800/80">
+        <section className="py-14 bg-white dark:bg-zinc-950 border-b border-zinc-200/70 dark:border-zinc-800/80">
           <div className="container mx-auto px-4 md:px-6 lg:px-8 max-w-7xl">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start">
               <div className="lg:col-span-5 space-y-4">
@@ -113,7 +83,7 @@ export default function Home() {
                   Hearts needing a <span className="text-emerald-600 dark:text-emerald-400">Helping Hand</span>.
                 </h2>
                 <p className="text-zinc-600 dark:text-zinc-400 text-xs md:text-sm leading-relaxed max-w-md">
-                  Real people, real local needs. From quick errands to tutoring or companionship, small actions build stronger communities.
+                  Real people, real local needs. From emergency blood requests to grocery errands or senior mentoring, every gesture shapes a stronger community.
                 </p>
                 <div className="pt-2">
                   <Link
@@ -133,7 +103,7 @@ export default function Home() {
         </section>
 
         {/* Final CTA Section */}
-        <section className="py-16 bg-white dark:bg-zinc-950">
+        <section className="py-16 bg-zinc-50/50 dark:bg-zinc-900/20">
           <div className="container mx-auto px-4 md:px-6 lg:px-8 max-w-7xl">
             <div ref={ctaRef} className="card-saas !p-8 md:!p-12 relative overflow-hidden bg-gradient-to-br from-zinc-900 via-zinc-900 to-zinc-950 text-white dark:from-zinc-900 dark:to-zinc-950 border border-zinc-800 shadow-md">
               <div className="max-w-2xl space-y-4 relative z-10">

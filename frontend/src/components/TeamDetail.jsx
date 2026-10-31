@@ -7,6 +7,7 @@ import { Appcontext } from "../context/Appcontext";
 import { motion } from "framer-motion";
 import { HiOutlineArrowLeft, HiOutlineUsers, HiOutlineCalendar, HiOutlineClock, HiOutlinePencilAlt, HiOutlineTrash, HiOutlineLogout, HiOutlineGlobeAlt, HiOutlineShieldCheck, HiOutlineUserCircle } from "react-icons/hi";
 import { toast } from "react-toastify";
+import { SEED_TEAMS } from "../data/handsonSeedData";
 
 // Helper function for cause colors
 const getCauseColor = (cause) => {
@@ -36,12 +37,20 @@ function TeamDetail() {
         try {
           response = await axios.get(`/api/team/${id}`);
         } catch (e) {
-          response = await axios.get(`${backendUrl}/api/team/${id}`);
+          if (backendUrl) {
+            try {
+              response = await axios.get(`${backendUrl}/api/team/${id}`);
+            } catch (err2) {}
+          }
         }
-        setTeam(response?.data?.team || response?.data);
+        let teamData = response?.data?.team || response?.data;
+        if (!teamData || !teamData.name) {
+          teamData = SEED_TEAMS.find(t => t.id === id || t._id === id) || SEED_TEAMS[0];
+        }
+        setTeam(teamData);
       } catch (err) {
-        console.error("Error fetching team detail:", err);
-        toast.error("Failed to load team details");
+        const fallback = SEED_TEAMS.find(t => t.id === id || t._id === id) || SEED_TEAMS[0];
+        setTeam(fallback);
       } finally {
         setLoading(false);
       }

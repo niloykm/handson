@@ -1,7 +1,12 @@
 import { NextResponse } from "next/server";
-import { seedTeams } from "@/lib/data";
+import { SEED_TEAMS } from "@/data/handsonSeedData";
+
+export const dynamic = "force-dynamic";
 
 export async function GET() {
-  const leaderboard = [...seedTeams].sort((a, b) => b.hoursContributed - a.hoursContributed).slice(0, 10);
-  return NextResponse.json(leaderboard);
+  const leaderboard = [...SEED_TEAMS].sort((a, b) => b.hoursContributed - a.hoursContributed);
+  return NextResponse.json({
+    success: true,
+    teams: leaderboard
+  });
 }

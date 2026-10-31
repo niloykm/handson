@@ -1,11 +1,11 @@
 import { NextResponse } from "next/server";
-import { seedEvents } from "@/lib/data";
+import { SEED_EVENTS } from "@/data/handsonSeedData";
 
 export const dynamic = "force-dynamic";
 
 export async function GET() {
   return NextResponse.json({
     success: true,
-    events: seedEvents
+    events: SEED_EVENTS
   });
 }

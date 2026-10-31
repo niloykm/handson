@@ -1,13 +1,13 @@
 import { NextResponse } from "next/server";
-import { seedTeams } from "@/lib/data";
+import { SEED_TEAMS } from "@/data/handsonSeedData";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const team = seedTeams.find((t) => t.id === id || (t as any)._id === id);
+  const team = SEED_TEAMS.find((t) => t.id === id || (t as any)._id === id);
   if (team) {
     return NextResponse.json({ success: true, team });
   }
-  return NextResponse.json({ success: true, team: seedTeams[0] });
+  return NextResponse.json({ success: true, team: SEED_TEAMS[0] });
 }
