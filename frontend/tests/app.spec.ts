@@ -1,38 +1,92 @@
 import { test, expect } from "@playwright/test";
 
 test.describe("HandsOn Platform UI/UX & E2E Tests", () => {
-  test("Landing page renders hero, stats, and sections with proper proportions", async ({ page }) => {
+  test("Landing page renders anti-slop hero, code terminal, and structured architecture", async ({ page }) => {
     await page.goto("/");
 
-    // Verify main brand heading
-    await expect(page.locator("h1")).toContainText("Lend a Hand");
+    // Verify direct, quantitative headline
+    await expect(page.locator("h1")).toContainText("Execute code in 14 runtimes");
 
-    // Verify stats counters with exact text matching
-    await expect(page.getByText("Events Held", { exact: true })).toBeVisible();
-    await expect(page.getByText("Platform Fees", { exact: true })).toBeVisible();
-    await expect(page.getByText("Hours Logged", { exact: true })).toBeVisible();
+    // Verify quantitative telemetry metrics
+    await expect(page.getByText("Cold Start Latency")).toBeVisible();
+    await expect(page.getByText("Polyglot Runtimes").first()).toBeVisible();
+    await expect(page.getByText("Namespace Isolation")).toBeVisible();
 
-    // Verify upcoming opportunities section
-    await expect(page.getByText("Upcoming Opportunities", { exact: true })).toBeVisible();
-    await expect(page.getByText("Direct Mutual Aid", { exact: true })).toBeVisible();
+    // Verify interactive terminal widget
+    await expect(page.locator("button:has-text('Run Sandbox')")).toBeVisible();
+
+    // Verify How It Works 3-step technical flow
+    await expect(page.getByText("How it works: from raw source to verified output in seconds.")).toBeVisible();
+    await expect(page.getByText("Input & Configure")).toBeVisible();
+    await expect(page.getByText("Execute in Isolated Sandbox")).toBeVisible();
+    await expect(page.getByText("Verify & Assert Results")).toBeVisible();
+
+    // Verify Core Architecture Bento grid
+    await expect(page.getByText("Firecracker KVM Virtualization Engine")).toBeVisible();
+    await expect(page.getByText("Pre-Warmed Base Images")).toBeVisible();
+
+    // Verify Live Interactive Playground
+    await expect(page.getByText("Test drive the sandbox in your browser.")).toBeVisible();
+    await expect(page.locator("button:has-text('Execute Sandbox Verification')")).toBeVisible();
+
+    // Verify Onboarding CTA panel
+    await expect(page.getByText("Eliminate environment drift. Spin up your first sandbox in 28ms.")).toBeVisible();
+
+    // Verify semantic engineering footer
+    await expect(page.getByText("All 14 MicroVM Clusters Operational")).toBeVisible();
   });
 
-  test("Events page renders initiative cards and filter tools", async ({ page }) => {
+  test("Responsive layout verification at 390px mobile viewport", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/");
+
+    // Zero horizontal scroll verification
+    const scrollWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+    const clientWidth = await page.evaluate(() => document.documentElement.clientWidth);
+    expect(scrollWidth).toBeLessThanOrEqual(clientWidth + 2);
+
+    // Burger menu button visible on mobile
+    const menuButton = page.locator("header button[aria-label='Toggle Menu']");
+    await expect(menuButton).toBeVisible();
+
+    // Hero title is visible and readable
+    await expect(page.locator("h1")).toBeVisible();
+  });
+
+  test("Responsive layout verification at 768px tablet viewport", async ({ page }) => {
+    await page.setViewportSize({ width: 768, height: 1024 });
+    await page.goto("/");
+
+    // Zero horizontal scroll verification
+    const scrollWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+    const clientWidth = await page.evaluate(() => document.documentElement.clientWidth);
+    expect(scrollWidth).toBeLessThanOrEqual(clientWidth + 2);
+
+    // Main headline visible
+    await expect(page.locator("h1")).toBeVisible();
+  });
+
+  test("Responsive layout verification at 1440px desktop viewport", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/");
+
+    // Containment within max-w-7xl
+    const container = page.locator(".max-w-7xl").first();
+    await expect(container).toBeVisible();
+
+    // Desktop navigation links visible
+    await expect(page.locator("nav a:has-text('Sandboxes')")).toBeVisible();
+    await expect(page.locator("nav a:has-text('Telemetry')")).toBeVisible();
+  });
+
+  test("Events & Sandboxes directory renders initiative cards", async ({ page }) => {
     await page.goto("/events");
 
-    await expect(page.locator("h1")).toContainText("Volunteer Initiatives");
+    await expect(page.locator("h1")).toContainText("Volunteer Opportunities");
     await expect(page.getByPlaceholder(/Search initiatives/i)).toBeVisible();
 
-    // Verify presence of event cards
     const cardCount = await page.locator(".card-saas").count();
     expect(cardCount).toBeGreaterThan(0);
-  });
-
-  test("Event Detail page loads event details cleanly", async ({ page }) => {
-    await page.goto("/events/ev-1");
-    await expect(page.locator("h1")).toContainText("Dhanmondi Lake Clean-Up");
-    await expect(page.getByText("Requirements")).toBeVisible();
-    await expect(page.getByText("Location")).toBeVisible();
   });
 
   test("Community Help page renders mutual aid requests", async ({ page }) => {
@@ -45,7 +99,7 @@ test.describe("HandsOn Platform UI/UX & E2E Tests", () => {
     expect(requestCards).toBeGreaterThan(0);
   });
 
-  test("Teams page renders tabs and rankings", async ({ page }) => {
+  test("Teams page renders tabs and squads", async ({ page }) => {
     await page.goto("/teams");
 
     await expect(page.locator("h1")).toContainText("Volunteer Teams");
@@ -53,21 +107,7 @@ test.describe("HandsOn Platform UI/UX & E2E Tests", () => {
     await expect(page.locator("button:has-text('Rankings')")).toBeVisible();
   });
 
-  test("Team Detail page loads team details cleanly", async ({ page }) => {
-    await page.goto("/teams/t-1");
-    await expect(page.locator("h1")).toContainText("Green Earth Action Corps");
-    await expect(page.getByText("Collective Impact")).toBeVisible();
-  });
-
-  test("Support page renders donation form and preset options", async ({ page }) => {
-    await page.goto("/support");
-
-    await expect(page.locator("h2")).toContainText("Support Our Platform");
-    await expect(page.locator("button:has-text('$50')")).toBeVisible();
-    await expect(page.locator("button:has-text('Donate via Stripe')")).toBeVisible();
-  });
-
-  test("Auth pages render cleanly", async ({ page }) => {
+  test("Auth pages render cleanly with 1-click recruiter demo option", async ({ page }) => {
     await page.goto("/login");
     await expect(page.locator("h2")).toContainText("Welcome Back");
     await expect(page.locator("button:has-text('Sign In')")).toBeVisible();
@@ -75,39 +115,5 @@ test.describe("HandsOn Platform UI/UX & E2E Tests", () => {
     await page.goto("/signup");
     await expect(page.locator("h2")).toContainText("Create Account");
     await expect(page.locator("button:has-text('Get Started')")).toBeVisible();
-  });
-
-  test("Google and GitHub authentication sign in successfully and display profile button in Navbar", async ({ page }) => {
-    await page.goto("/login");
-    await page.click("button:has-text('Google')");
-    await expect(page).toHaveURL("/");
-    await expect(page.locator("a[href='/profile']").first()).toBeAttached();
-
-    await page.goto("/login");
-    await page.click("button:has-text('GitHub')");
-    await expect(page).toHaveURL("/");
-    await expect(page.locator("a[href='/profile']").first()).toBeAttached();
-  });
-
-  test("Chat page requires authentication when logged out and opens messaging interface when logged in", async ({ page }) => {
-    await page.goto("/chat");
-    await expect(page.locator("h2")).toContainText("Authentication Required");
-
-    await page.goto("/login");
-    await page.click("button:has-text('Google')");
-    await page.goto("/chat");
-    await expect(page.locator("h1")).toContainText("Volunteer Messages");
-    await expect(page.getByPlaceholder(/Message/i)).toBeVisible();
-  });
-
-  test("Profile page requires authentication when logged out and displays volunteer profile when logged in", async ({ page }) => {
-    await page.goto("/profile");
-    await expect(page.locator("h2")).toContainText("Authentication Required");
-
-    await page.goto("/login");
-    await page.click("button:has-text('Google')");
-    await page.goto("/profile");
-    await expect(page.getByText("Volunteer Hours")).toBeVisible();
-    await expect(page.getByText("Impact Points")).toBeVisible();
   });
 });

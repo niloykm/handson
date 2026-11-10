@@ -4,10 +4,10 @@ import Link from "next/link";
 import { useRouter, usePathname } from "next/navigation";
 import { Appcontext } from "../context/Appcontext";
 import { motion, AnimatePresence } from "framer-motion";
-import { Sun, Moon, Menu, X, User, LogOut, Heart, ArrowRight } from "lucide-react";
+import { Sun, Moon, Menu, X, User, LogOut, Terminal, Zap, ArrowRight } from "lucide-react";
 import { useTheme } from "../context/ThemeContext";
 
-const Navbar = () => {
+export default function Navbar() {
   const { theme, toggleTheme } = useTheme();
   const { token, userData, setToken, loginDemoAccount } = useContext(Appcontext);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
@@ -40,21 +40,21 @@ const Navbar = () => {
   };
 
   const navLinks = [
-    { name: "Feed", path: "/" },
-    { name: "Events", path: "/events" },
-    { name: "Mutual Aid", path: "/community-help" },
+    { name: "Overview", path: "/" },
+    { name: "Sandboxes", path: "/events" },
+    { name: "Peer Help", path: "/community-help" },
     { name: "Teams", path: "/teams" },
-    { name: "Dashboard", path: "/dashboard" },
-    { name: "Chat", path: "/chat" },
-    { name: "Support", path: "/support" },
+    { name: "Telemetry", path: "/dashboard" },
+    { name: "Pair Chat", path: "/chat" },
+    { name: "Docs", path: "/support" },
   ];
 
   return (
     <header 
-      className={`fixed top-0 left-0 w-full z-[100] transition-all duration-200 border-b ${
+      className={`fixed top-0 left-0 w-full z-[100] transition-all duration-150 ease-out border-b ${
         scrolled 
-          ? "bg-white/90 dark:bg-zinc-950/90 backdrop-blur-md border-zinc-200/80 dark:border-zinc-800/80 shadow-xs py-2.5" 
-          : "bg-white/60 dark:bg-zinc-950/60 backdrop-blur-sm border-zinc-200/40 dark:border-zinc-800/40 py-3"
+          ? "bg-white/95 dark:bg-zinc-950/95 backdrop-blur-md border-zinc-200 dark:border-zinc-800 shadow-xs py-2.5" 
+          : "bg-white/80 dark:bg-zinc-950/80 backdrop-blur-sm border-zinc-200/60 dark:border-zinc-800/60 py-3"
       }`}
     >
       <div className="container mx-auto px-4 md:px-6 lg:px-8 max-w-7xl">
@@ -62,19 +62,21 @@ const Navbar = () => {
           
           {/* Logo */}
           <Link href="/" className="flex items-center gap-2.5 group">
-            <div className="w-8 h-8 rounded-md bg-emerald-600 dark:bg-emerald-500 text-white flex items-center justify-center font-bold text-sm shadow-xs group-hover:bg-emerald-700 dark:group-hover:bg-emerald-400 transition-colors">
+            <div className="w-7 h-7 rounded-md bg-emerald-600 dark:bg-emerald-500 text-white flex items-center justify-center font-bold font-mono text-xs shadow-xs group-hover:bg-emerald-700 dark:group-hover:bg-emerald-400 transition-colors">
               H
             </div>
             <div className="flex flex-col">
               <span className="text-base font-semibold tracking-tight text-zinc-900 dark:text-white leading-none">
                 HandsOn
               </span>
-              <span className="text-[10px] text-zinc-400 font-medium tracking-wide">Volunteer Network</span>
+              <span className="text-[10px] font-mono text-neutral-400 font-medium tracking-wide">
+                Developer Sandboxes
+              </span>
             </div>
           </Link>
 
           {/* Desktop Navigation */}
-          <nav className="hidden md:flex items-center gap-1">
+          <nav className="hidden md:flex items-center gap-1 font-mono text-xs">
             {navLinks.map((link) => {
               const isActive = pathname === link.path;
               return (
@@ -82,10 +84,10 @@ const Navbar = () => {
                   key={link.path}
                   href={link.path}
                   className={`
-                    px-3.5 py-1.5 rounded-md text-[13.5px] font-medium transition-colors relative
+                    px-3 py-1.5 rounded-md transition-all duration-150 ease-out relative
                     ${isActive 
-                      ? 'text-emerald-600 dark:text-emerald-400 font-semibold bg-emerald-50/80 dark:bg-emerald-950/40' 
-                      : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-100/60 dark:hover:bg-zinc-800/50'
+                      ? "text-emerald-600 dark:text-emerald-400 font-semibold bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200/50 dark:border-emerald-800/40" 
+                      : "text-neutral-400 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-100 dark:hover:bg-zinc-800/60"
                     }
                   `}
                 >
@@ -96,57 +98,66 @@ const Navbar = () => {
           </nav>
 
           {/* Action & Theme Controls */}
-          <div className="hidden md:flex items-center gap-3">
+          <div className="hidden md:flex items-center gap-2.5">
             {mounted && (
               <button
+                type="button"
                 onClick={toggleTheme}
-                className="w-8 h-8 rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 flex items-center justify-center transition-colors cursor-pointer"
+                className="w-7 h-7 rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-neutral-400 hover:text-zinc-900 dark:hover:text-white flex items-center justify-center transition-all duration-150 ease-out cursor-pointer"
                 title="Toggle Theme"
-                aria-label="Toggle Theme"
+                aria-label="Toggle Color Theme"
               >
-                {theme === "light" ? <Moon size={15} /> : <Sun size={15} />}
+                {theme === "light" ? (
+                  <Moon className="w-4 h-4 stroke-[1.5]" />
+                ) : (
+                  <Sun className="w-4 h-4 stroke-[1.5]" />
+                )}
               </button>
             )}
 
             {mounted && token ? (
               <div className="flex items-center gap-2">
                 <Link
-                  href="/profile"
-                  className="flex items-center gap-2 px-3 py-1.5 rounded-md border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 hover:bg-zinc-100 dark:hover:bg-zinc-800/80 transition-colors text-xs font-medium text-zinc-900 dark:text-zinc-200"
+                  href="/dashboard"
+                  className="flex items-center gap-2 px-2.5 py-1.5 rounded-md border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors text-xs font-mono text-zinc-900 dark:text-zinc-200"
                 >
-                  <div className="w-5 h-5 rounded-full bg-emerald-600 dark:bg-emerald-500 text-white flex items-center justify-center text-[10px] font-bold overflow-hidden">
-                    {userData?.avatar ? <img src={userData.avatar} className="w-full h-full object-cover" /> : userData?.name?.charAt(0) || <User size={12} />}
+                  <div className="w-4 h-4 rounded bg-emerald-600 dark:bg-emerald-500 text-white flex items-center justify-center text-[10px] font-bold overflow-hidden">
+                    {userData?.name?.charAt(0) || "U"}
                   </div>
-                  <span className="truncate max-w-[100px]">{userData?.name?.split(' ')[0] || "Profile"}</span>
+                  <span className="truncate max-w-[90px]">{userData?.name?.split(' ')[0] || "Sandbox"}</span>
                 </Link>
                 <button
+                  type="button"
                   onClick={handleLogout}
-                  className="w-8 h-8 rounded-md border border-zinc-200 dark:border-zinc-800 text-zinc-400 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 flex items-center justify-center transition-colors cursor-pointer"
+                  className="w-7 h-7 rounded-md border border-zinc-200 dark:border-zinc-800 text-neutral-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-950/30 flex items-center justify-center transition-colors cursor-pointer"
                   title="Logout"
+                  aria-label="Logout"
                 >
-                  <LogOut size={14} />
+                  <LogOut className="w-4 h-4 stroke-[1.5]" />
                 </button>
               </div>
             ) : (
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 font-mono text-xs">
                 <button
+                  type="button"
                   onClick={handle1ClickDemo}
-                  className="px-2.5 py-1 text-xs font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200/60 dark:border-emerald-800/40 rounded-md hover:bg-emerald-100 transition-colors cursor-pointer"
-                  title="Explore as Organizer & Volunteer"
+                  className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200/60 dark:border-emerald-800/40 rounded-md hover:bg-emerald-100 dark:hover:bg-emerald-900/50 transition-colors cursor-pointer"
+                  title="Explore as Recruiter or Developer"
                 >
-                  ⚡ 1-Click Demo
+                  <Zap className="w-3.5 h-3.5 stroke-[1.5]" />
+                  <span>⚡ 1-Click Demo</span>
                 </button>
                 <Link
                   href="/login"
-                  className="px-3 py-1.5 text-xs font-medium text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white transition-colors"
+                  className="px-2.5 py-1 text-xs font-medium text-neutral-400 hover:text-zinc-900 dark:hover:text-white transition-colors"
                 >
-                  Login
+                  Sign In
                 </Link>
                 <Link
                   href="/signup"
-                  className="btn-saas btn-primary text-xs !h-8 !px-3.5"
+                  className="btn-saas btn-primary text-xs !h-7 !px-3 rounded-md font-semibold font-mono"
                 >
-                  Join Now
+                  Launch Sandbox
                 </Link>
               </div>
             )}
@@ -155,16 +166,32 @@ const Navbar = () => {
           {/* Mobile Menu Button */}
           <div className="flex md:hidden items-center gap-2">
             <button
+              type="button"
               onClick={toggleTheme}
-              className="w-8 h-8 rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-zinc-600 dark:text-zinc-300 flex items-center justify-center cursor-pointer"
+              className="w-8 h-8 rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-neutral-400 flex items-center justify-center cursor-pointer"
+              aria-label="Toggle Color Theme"
             >
-              {mounted ? (theme === "light" ? <Moon size={15} /> : <Sun size={15} />) : <Sun size={15} />}
+              {mounted ? (
+                theme === "light" ? (
+                  <Moon className="w-4 h-4 stroke-[1.5]" />
+                ) : (
+                  <Sun className="w-4 h-4 stroke-[1.5]" />
+                )
+              ) : (
+                <Sun className="w-4 h-4 stroke-[1.5]" />
+              )}
             </button>
             <button
+              type="button"
               onClick={() => setIsMenuOpen(!isMenuOpen)}
               className="w-8 h-8 rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 flex items-center justify-center cursor-pointer"
+              aria-label="Toggle Menu"
             >
-              {isMenuOpen ? <X size={18} /> : <Menu size={18} />}
+              {isMenuOpen ? (
+                <X className="w-4 h-4 stroke-[1.5]" />
+              ) : (
+                <Menu className="w-4 h-4 stroke-[1.5]" />
+              )}
             </button>
           </div>
         </div>
@@ -177,7 +204,7 @@ const Navbar = () => {
             initial={{ opacity: 0, height: 0 }}
             animate={{ opacity: 1, height: "auto" }}
             exit={{ opacity: 0, height: 0 }}
-            className="md:hidden border-t border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 overflow-hidden px-4 py-4 space-y-3"
+            className="md:hidden border-t border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 overflow-hidden px-4 py-4 space-y-3 font-mono text-xs"
           >
             <div className="flex flex-col gap-1">
               {navLinks.map((link) => {
@@ -187,8 +214,8 @@ const Navbar = () => {
                     key={link.path}
                     href={link.path}
                     className={`
-                      px-3.5 py-2 rounded-md text-sm font-medium transition-colors flex items-center justify-between
-                      ${isActive ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 font-semibold' : 'text-zinc-600 dark:text-zinc-400'}
+                      px-3 py-2 rounded-md font-medium transition-colors flex items-center justify-between
+                      ${isActive ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 font-semibold' : 'text-neutral-400 hover:text-zinc-900 dark:hover:text-white'}
                     `}
                   >
                     {link.name}
@@ -198,38 +225,41 @@ const Navbar = () => {
               })}
             </div>
 
-            <div className="pt-3 border-t border-zinc-100 dark:border-zinc-800/80">
+            <div className="pt-3 border-t border-zinc-200 dark:border-zinc-800">
               {mounted && token ? (
                 <div className="flex flex-col gap-2">
                   <Link
-                    href="/profile"
-                    className="btn-saas btn-outline w-full justify-between"
+                    href="/dashboard"
+                    className="btn-saas btn-outline w-full justify-between !h-8 text-xs font-mono"
                   >
-                    <span>My Profile</span>
-                    <User size={15} />
+                    <span>Developer Dashboard</span>
+                    <Terminal className="w-4 h-4 stroke-[1.5]" />
                   </Link>
                   <button
+                    type="button"
                     onClick={handleLogout}
-                    className="btn-saas text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 w-full justify-between border border-red-200/40 dark:border-red-900/30"
+                    className="btn-saas text-red-500 hover:bg-red-50 dark:hover:bg-red-950/30 w-full justify-between border border-red-200/50 dark:border-red-900/30 !h-8 text-xs font-mono"
                   >
                     <span>Sign Out</span>
-                    <LogOut size={15} />
+                    <LogOut className="w-4 h-4 stroke-[1.5]" />
                   </button>
                 </div>
               ) : (
                 <div className="space-y-2">
                   <button
+                    type="button"
                     onClick={handle1ClickDemo}
-                    className="w-full py-2 text-xs font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200/60 dark:border-emerald-800/40 rounded-lg text-center"
+                    className="w-full py-2 text-xs font-semibold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200/60 dark:border-emerald-800/40 rounded-md text-center cursor-pointer flex items-center justify-center gap-1.5"
                   >
-                    ⚡ 1-Click Recruiter Demo
+                    <Zap className="w-3.5 h-3.5 stroke-[1.5]" />
+                    <span>⚡ 1-Click Recruiter Demo</span>
                   </button>
                   <div className="grid grid-cols-2 gap-2">
-                    <Link href="/login" className="btn-saas btn-secondary text-center justify-center">
-                      Login
+                    <Link href="/login" className="btn-saas btn-secondary text-center justify-center !h-8 text-xs font-mono">
+                      Sign In
                     </Link>
-                    <Link href="/signup" className="btn-saas btn-primary text-center justify-center">
-                      Join Now
+                    <Link href="/signup" className="btn-saas btn-primary text-center justify-center !h-8 text-xs font-mono">
+                      Launch
                     </Link>
                   </div>
                 </div>
@@ -240,6 +270,4 @@ const Navbar = () => {
       </AnimatePresence>
     </header>
   );
-};
-
-export default Navbar;
+}

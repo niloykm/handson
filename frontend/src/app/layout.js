@@ -14,8 +14,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata = {
-  title: "HandsOn - Volunteer & Help Platform",
-  description: "HandsOn is a premium, localized community help and volunteer platform matching skills with neighborhood needs.",
+  title: "HandsOn — Interactive Developer Sandboxes & Polyglot Runtimes",
+  description: "Execute code in 14 runtimes with sub-30ms isolated microVM sandboxes. Real-time engineering practice, live technical pair programming, and automated verification.",
 };
 
 export default function RootLayout({ children }) {
