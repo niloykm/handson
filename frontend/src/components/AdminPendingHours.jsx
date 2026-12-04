@@ -19,10 +19,6 @@ const AdminPendingHours = () => {
   const [loading, setLoading] = useState(true);
   const [processingAction, setProcessingAction] = useState(null);
 
-  useEffect(() => {
-    fetchPendingHours();
-  }, [backendUrl, token]);
-
   const fetchPendingHours = async () => {
     try {
       setLoading(true);
@@ -38,6 +34,10 @@ const AdminPendingHours = () => {
       setLoading(false);
     }
   };
+
+  useEffect(() => {
+    fetchPendingHours();
+  }, [backendUrl, token]);
 
   const handleAction = async (userId, pendingHourId, action) => {
     const actionKey = `${action}-${userId}-${pendingHourId}`;

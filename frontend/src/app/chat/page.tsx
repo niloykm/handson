@@ -12,7 +12,7 @@ import { useRouter } from "next/navigation";
 import { Lock, Sparkles } from "lucide-react";
 
 const ChatPage = () => {
-  const { token, userData, loginDemoAccount } = useContext(Appcontext);
+  const { token, userData } = useContext(Appcontext);
   const router = useRouter();
   const [mounted, setMounted] = useState(false);
 
@@ -68,17 +68,11 @@ const ChatPage = () => {
               Please sign in to access direct volunteer messaging and coordinate community initiatives.
             </p>
             <div className="flex flex-col sm:flex-row gap-2 justify-center">
-              <button
-                onClick={() => {
-                  if (loginDemoAccount) loginDemoAccount();
-                }}
-                className="btn-saas btn-primary text-xs px-4 justify-center"
-              >
-                <Sparkles size={13} />
-                <span>⚡ 1-Click Demo Unlock</span>
-              </button>
-              <Link href="/login" className="btn-saas btn-secondary text-xs px-4 justify-center">
+              <Link href="/login" className="btn-saas btn-primary text-xs px-4 justify-center">
                 Sign In
+              </Link>
+              <Link href="/signup" className="btn-saas btn-secondary text-xs px-4 justify-center">
+                Create Account
               </Link>
             </div>
           </div>
@@ -136,7 +130,7 @@ const ChatPage = () => {
               <div className="flex-1 overflow-y-auto divide-y divide-zinc-100 dark:divide-zinc-800/50">
                 {availableContacts.length === 0 ? (
                   <div className="p-6 text-center text-xs text-zinc-400">
-                    No volunteers found matching "{contactSearch}"
+                    No volunteers found matching &quot;{contactSearch}&quot;
                   </div>
                 ) : (
                   availableContacts.map((contact) => {

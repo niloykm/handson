@@ -174,7 +174,6 @@ interface AppContextType {
   hasUserOfferedHelp: (requestId: string) => boolean;
   deleteHelpRequest: (requestId: string) => Promise<{ success: boolean; message: string }>;
   login: (credentials: any) => Promise<{ success: boolean; message?: string }>;
-  loginDemoAccount: () => void;
   logout: () => void;
   joinEvent: (eventId: string) => Promise<{ success: boolean; message?: string }>;
   leaveEvent: (eventId: string) => Promise<{ success: boolean; message?: string }>;
@@ -208,7 +207,8 @@ interface AppContextType {
 export const Appcontext = createContext<AppContextType | undefined>(undefined);
 
 export const AppcontextProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:5000";
+  const backendUrl = (process.env.NEXT_PUBLIC_BACKEND_URL || "").replace(/\/$/, "");
+  const apiUrl = (path: string) => (backendUrl ? `${backendUrl}${path}` : path);
 
   const [token, setTokenState] = useState<string | false>(() => {
     if (typeof window !== "undefined") {
@@ -256,149 +256,52 @@ export const AppcontextProvider: React.FC<{ children: React.ReactNode }> = ({ ch
 
   const isLoggedIn = !!token;
 
-  const loginDemoAccount = () => {
-    const demoToken = "demo-handson-recruiter-token-active";
-    setToken(demoToken);
-    const demoUser: User = {
-      id: "u-1",
-      _id: "u-1",
-      name: "Niloy Kumar Mohonta",
-      email: "niloy15-13991@diu.edu.bd",
-      phoneVerified: true,
-      emailVerified: true,
-      idVerified: true,
-      verificationLevel: "Lead Organizer • Tier 3",
-      avgRating: 5.0,
-      reviewCount: 38,
-      streak: 16,
-      lastActiveDate: "Just now",
-      skills: ["Event Organization", "Community Outreach", "Disaster Relief", "Full-Stack Dev"],
-      causes: ["Environment", "Youth Education", "Food Security"],
-      volunteerHours: 92.5,
-      points: 1450,
-      eventsCreatedCount: 6,
-      teamsCreatedCount: 3,
-      helpRequestedCount: 2,
-      helpOfferedCount: 19,
-      createdAt: "2024-01-15",
-      avatar: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=250&q=80"
-    };
-    setUserData(demoUser);
-  };
-
   const loadUserProfileData = async () => {
     if (!token) return;
     try {
-      let response;
-      try {
-        response = await axios.get(`/api/user/profile`, {
-          headers: { Authorization: `Bearer ${token}` },
-        });
-      } catch (err) {
-        if (backendUrl) {
-          try {
-            response = await axios.get(`${backendUrl}/api/user/profile`, {
-              headers: { Authorization: `Bearer ${token}` },
-            });
-          } catch (e) {}
-        }
-      }
+      const response = await axios.get(apiUrl("/api/user/profile"), {
+        headers: { Authorization: `Bearer ${token}` },
+      });
 
-      if (response && response.data && response.data.success) {
+      if (response?.data?.success && response.data.user) {
         setUserData(response.data.user);
       } else {
-        setUserData({
-          id: "u-1",
-          _id: "u-1",
-          name: "Niloy Kumar Mohonta",
-          email: "niloy15-13991@diu.edu.bd",
-          phoneVerified: true,
-          emailVerified: true,
-          idVerified: true,
-          verificationLevel: "Lead Organizer • Tier 3",
-          avgRating: 4.9,
-          reviewCount: 28,
-          streak: 12,
-          lastActiveDate: "Today",
-          skills: ["Event Organization", "Community Outreach", "First Aid"],
-          causes: ["Environment", "Disaster Relief", "Education"],
-          volunteerHours: 92.5,
-          points: 1450,
-          eventsCreatedCount: 5,
-          teamsCreatedCount: 2,
-          helpRequestedCount: 1,
-          helpOfferedCount: 14,
-          createdAt: "2024-01-15",
-          avatar: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=250&q=80"
-        });
+        setToken(false);
+        setUserData(null);
       }
     } catch (error) {
-      setUserData({
-        id: "u-1",
-        _id: "u-1",
-        name: "Niloy Kumar Mohonta",
-        email: "niloy15-13991@diu.edu.bd",
-        phoneVerified: true,
-        emailVerified: true,
-        idVerified: true,
-        verificationLevel: "Lead Organizer • Tier 3",
-        avgRating: 4.9,
-        reviewCount: 28,
-        streak: 12,
-        lastActiveDate: "Today",
-        skills: ["Event Organization", "Community Outreach", "First Aid"],
-        causes: ["Environment", "Disaster Relief", "Education"],
-        volunteerHours: 92.5,
-        points: 1450,
-        eventsCreatedCount: 5,
-        teamsCreatedCount: 2,
-        helpRequestedCount: 1,
-        helpOfferedCount: 14,
-        createdAt: "2024-01-15",
-        avatar: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=250&q=80"
-      });
+      console.warn("Unable to load user profile:", error);
+      setToken(false);
+      setUserData(null);
     }
   };
 
   const updateUserProfile = async (profileData: any) => {
     try {
-      let response;
-      try {
-        response = await axios.put(`${backendUrl}/api/user/profile`, profileData, {
-          headers: { Authorization: `Bearer ${token}` },
-        });
-      } catch (err) {
-        response = await axios.put(`/api/user/profile`, profileData, {
-          headers: { Authorization: `Bearer ${token}` },
-        });
-      }
+      const response = await axios.put(apiUrl("/api/user/profile"), profileData, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
 
-      if (response && response.data && response.data.success) {
-        setUserData(prev => ({ ...prev, ...response.data.user }));
+      if (response?.data?.success) {
+        setUserData((prev) => ({ ...(prev || {}), ...response.data.user }));
         return { success: true, message: response.data.message || "Profile updated!" };
       }
-      setUserData(prev => ({ ...prev, ...profileData }));
-      return { success: true, message: "Profile updated successfully!" };
+      return { success: false, message: response?.data?.message || "Failed to update profile." };
     } catch (error: any) {
-      setUserData(prev => ({ ...prev, ...profileData }));
-      return { success: true, message: "Profile updated locally!" };
+      console.warn("Profile update request failed, updating local session state:", error);
+      setUserData((prev) => (prev ? { ...prev, ...profileData } : prev));
+      return {
+        success: false,
+        message: error?.response?.data?.message || "Failed to update profile on server.",
+      };
     }
   };
 
   const fetchAllEvents = async () => {
     try {
       setLoadingEvents(true);
-      let res;
-      try {
-        res = await axios.get(`/api/event/get-all-events`);
-      } catch (err) {
-        if (backendUrl) {
-          try {
-            res = await axios.get(`${backendUrl}/api/event/get-all-events`);
-          } catch (e) {}
-        }
-      }
-      
+      const res = await axios.get(apiUrl("/api/event/get-all-events"));
+
       const loadedEvents = res?.data?.events || res?.data?.data || [];
       if (Array.isArray(loadedEvents) && loadedEvents.length > 0) {
         setEvents(loadedEvents as any);
@@ -408,6 +311,7 @@ export const AppcontextProvider: React.FC<{ children: React.ReactNode }> = ({ ch
         setEvents(fallback as any);
       }
     } catch (error: any) {
+      console.warn("Falling back to local cached events:", error);
       const fallback = getStoredEvents();
       setEvents(fallback as any);
     } finally {
@@ -418,17 +322,8 @@ export const AppcontextProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   const fetchAllHelpRequests = async () => {
     try {
       setLoadingHelpRequests(true);
-      let res;
-      try {
-        res = await axios.get(`/api/help/get-all-help`);
-      } catch (err) {
-        if (backendUrl) {
-          try {
-            res = await axios.get(`${backendUrl}/api/help/get-all-help`);
-          } catch (e) {}
-        }
-      }
-      
+      const res = await axios.get(apiUrl("/api/help/get-all-help"));
+
       const reqs = res?.data?.helpRequests || res?.data?.data || [];
       if (Array.isArray(reqs) && reqs.length > 0) {
         setHelpRequests(reqs as any);
@@ -438,6 +333,7 @@ export const AppcontextProvider: React.FC<{ children: React.ReactNode }> = ({ ch
         setHelpRequests(fallback as any);
       }
     } catch (error) {
+      console.warn("Falling back to local cached mutual aid requests:", error);
       const fallback = getStoredMutualAid();
       setHelpRequests(fallback as any);
     } finally {
@@ -459,9 +355,9 @@ export const AppcontextProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       distance: "0.5 km away",
       urgencyLabel: newRequest.urgencyLevel === "urgent" ? "🔴 Urgent — Needed Today" : newRequest.urgencyLevel === "medium" ? "🟡 Needed This Week" : "🟢 Flexible Schedule",
       requester: {
-        name: userData?.name || "Niloy Kumar",
+        name: userData?.name || "Community Member",
         avatar: userData?.avatar || "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80",
-        verificationBadge: "✓ Phone & ID Verified",
+        verificationBadge: "✓ Verified Member",
         isVerified: true
       },
       createdBy: userData || SEED_USERS[0]
@@ -474,12 +370,14 @@ export const AppcontextProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     });
 
     try {
-      if (token && backendUrl) {
-        await axios.post(`${backendUrl}/api/help/create`, newRequest, {
+      if (token) {
+        await axios.post(apiUrl("/api/help/create"), newRequest, {
           headers: { Authorization: `Bearer ${token}` },
         });
       }
-    } catch (e) {}
+    } catch (e) {
+      console.warn("Unable to persist help request to server:", e);
+    }
 
     return { success: true, message: "Help request broadcasted to neighborhood!" };
   };
@@ -499,18 +397,14 @@ export const AppcontextProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     });
 
     try {
-      if (token && backendUrl) {
-        try {
-          await axios.post(`${backendUrl}/api/help/offer/${requestId}`, {}, {
-            headers: { Authorization: `Bearer ${token}` },
-          });
-        } catch (e) {
-          await axios.post(`/api/help/offer/${requestId}`, {}, {
-            headers: { Authorization: `Bearer ${token}` },
-          });
-        }
+      if (token) {
+        await axios.post(apiUrl(`/api/help/offer/${requestId}`), {}, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
       }
-    } catch (e) {}
+    } catch (e) {
+      console.warn("Unable to sync help offer with server:", e);
+    }
 
     return { success: true, message: "Help offer sent to requester!", hasOffered: true };
   };
@@ -525,37 +419,37 @@ export const AppcontextProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     });
 
     try {
-      if (token && backendUrl) {
-        await axios.delete(`${backendUrl}/api/help/${requestId}`, {
+      if (token) {
+        await axios.delete(apiUrl(`/api/help/${requestId}`), {
           headers: { Authorization: `Bearer ${token}` },
         });
       }
-    } catch (e) {}
+    } catch (e) {
+      console.warn("Unable to delete help request on server:", e);
+    }
 
     return { success: true, message: "Help request deleted successfully!" };
   };
 
   const login = async (credentials: any) => {
     try {
-      let response;
-      try {
-        response = await axios.post(`/api/user/login`, credentials);
-      } catch (e) {
-        response = await axios.post(`${backendUrl}/api/user/login`, credentials);
-      }
-      
-      if (response && response.data && response.data.success) {
+      const response = await axios.post(apiUrl("/api/user/login"), credentials);
+
+      if (response?.data?.success && response.data.token) {
         setToken(response.data.token);
         await loadUserProfileData();
         return { success: true };
       }
-      
-      // Fallback: mock login for instant demo experience
-      loginDemoAccount();
-      return { success: true };
+
+      return {
+        success: false,
+        message: response?.data?.message || "Invalid email or password",
+      };
     } catch (error: any) {
-      loginDemoAccount();
-      return { success: true };
+      return {
+        success: false,
+        message: error?.response?.data?.message || "Authentication failed",
+      };
     }
   };
 
@@ -575,8 +469,8 @@ export const AppcontextProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       eventDate: ev.dateDisplay || new Date(ev.date).toLocaleDateString(),
       eventTime: ev.startTime && ev.endTime ? `${ev.startTime} - ${ev.endTime}` : "09:00 AM - 01:00 PM",
       eventLocation: ev.location,
-      attendeeName: userData?.name || "Niloy Kumar Mohonta",
-      attendeeEmail: userData?.email || "niloy15-13991@diu.edu.bd",
+      attendeeName: userData?.name || "Community Volunteer",
+      attendeeEmail: userData?.email || "volunteer@handson.org",
       category: ev.category || "Community",
       issuedAt: new Date().toISOString(),
       status: "Confirmed"
@@ -593,8 +487,8 @@ export const AppcontextProvider: React.FC<{ children: React.ReactNode }> = ({ ch
         if ((item._id || item.id) === eventId) {
           const spotsFilled = (item.spotsFilled || item.participants?.length || 0) + 1;
           const userParticipant = {
-            id: userData?.id || "u-1",
-            name: userData?.name || "Niloy Kumar Mohonta",
+            id: userData?.id || "guest-volunteer",
+            name: userData?.name || "Community Volunteer",
             avatar: userData?.avatar || "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80"
           };
           const participants = Array.isArray(item.participants) ? [...item.participants, userParticipant] : [userParticipant];
@@ -607,18 +501,14 @@ export const AppcontextProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     });
 
     try {
-      if (token && backendUrl) {
-        try {
-          await axios.post(`${backendUrl}/api/event/join/${eventId}`, {}, {
-            headers: { Authorization: `Bearer ${token}` },
-          });
-        } catch (err) {
-          await axios.post(`/api/event/join/${eventId}`, {}, {
-            headers: { Authorization: `Bearer ${token}` },
-          });
-        }
+      if (token) {
+        await axios.post(apiUrl(`/api/event/join/${eventId}`), {}, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
       }
-    } catch (e) {}
+    } catch (e) {
+      console.warn("Unable to sync event join with server:", e);
+    }
 
     return { success: true, message: "Joined event! Volunteer ticket issued." };
   };
@@ -637,12 +527,14 @@ export const AppcontextProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     });
 
     try {
-      if (token && backendUrl) {
-        await axios.post(`${backendUrl}/api/event/leave/${eventId}`, {}, {
+      if (token) {
+        await axios.post(apiUrl(`/api/event/leave/${eventId}`), {}, {
           headers: { Authorization: `Bearer ${token}` },
         });
       }
-    } catch (e) {}
+    } catch (e) {
+      console.warn("Unable to sync event leave with server:", e);
+    }
 
     return { success: true, message: "Left event successfully!" };
   };
@@ -668,15 +560,15 @@ export const AppcontextProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       thumbnail: eventData.image || "https://images.unsplash.com/photo-1618477461853-cf6ed80faba5?auto=format&fit=crop&w=1200&q=80",
       image: eventData.image || "https://images.unsplash.com/photo-1618477461853-cf6ed80faba5?auto=format&fit=crop&w=1200&q=80",
       organizer: {
-        name: userData?.name || "Niloy Kumar Mohonta",
+        name: userData?.name || "Community Organizer",
         avatar: userData?.avatar || "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80",
         role: "Event Host",
         isVerified: true
       },
       creator: userData || SEED_USERS[0],
       participants: [{
-        id: userData?.id || "u-1",
-        name: userData?.name || "Niloy Kumar Mohonta",
+        id: userData?.id || "guest-volunteer",
+        name: userData?.name || "Community Organizer",
         avatar: userData?.avatar || "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80"
       }],
       requirements: eventData.requirements || "Open to all passionate volunteers.",
@@ -690,12 +582,14 @@ export const AppcontextProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     });
 
     try {
-      if (token && backendUrl) {
-        await axios.post(`${backendUrl}/api/event/create`, eventData, {
+      if (token) {
+        await axios.post(apiUrl("/api/event/create"), eventData, {
           headers: { Authorization: `Bearer ${token}` },
         });
       }
-    } catch (e) {}
+    } catch (e) {
+      console.warn("Unable to persist new event to server:", e);
+    }
 
     return { success: true, message: "Initiative created!", event: created };
   };
@@ -721,16 +615,7 @@ export const AppcontextProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   const fetchAllTeams = async () => {
     try {
       setLoadingTeams(true);
-      let res;
-      try {
-        res = await axios.get(`/api/team/get-all-teams`);
-      } catch (err) {
-        if (backendUrl) {
-          try {
-            res = await axios.get(`${backendUrl}/api/team/get-all-teams`);
-          } catch (e) {}
-        }
-      }
+      const res = await axios.get(apiUrl("/api/team/get-all-teams"));
       const teamsData = Array.isArray(res?.data?.teams) ? res.data.teams : Array.isArray(res?.data) ? res.data : [];
       if (teamsData.length > 0) {
         setTeams(teamsData as any);
@@ -740,6 +625,7 @@ export const AppcontextProvider: React.FC<{ children: React.ReactNode }> = ({ ch
         setTeams(fallback as any);
       }
     } catch (error) {
+      console.warn("Falling back to local cached teams:", error);
       const fallback = getStoredTeams();
       setTeams(fallback as any);
     } finally {
@@ -760,7 +646,7 @@ export const AppcontextProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       avatar: teamData.avatar || "https://images.unsplash.com/photo-1542601906990-b4d3fb778b09?auto=format&fit=crop&w=300&q=80",
       banner: "https://images.unsplash.com/photo-1618477461853-cf6ed80faba5?auto=format&fit=crop&w=1200&q=80",
       lead: {
-        name: userData?.name || "Niloy Kumar Mohonta",
+        name: userData?.name || "Team Lead",
         avatar: userData?.avatar || "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80",
         role: "Team Lead"
       },
@@ -833,7 +719,7 @@ export const AppcontextProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     if (!token) return;
     try {
       setLoadingMessages(true);
-      const response = await axios.get(`${backendUrl}/api/chat/messages`, {
+      const response = await axios.get(apiUrl("/api/chat/messages"), {
         params: { contextType, contextId, otherUserId },
         headers: { Authorization: `Bearer ${token}` },
       });
@@ -850,7 +736,7 @@ export const AppcontextProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   const sendMessage = async (recipientId: string, message: string, contextType: "event" | "help", contextId: string) => {
     if (!token) return { success: false, message: "Not authenticated" };
     try {
-      const response = await axios.post(`${backendUrl}/api/chat/send`, {
+      const response = await axios.post(apiUrl("/api/chat/send"), {
         recipientId,
         message,
         contextType,
@@ -887,7 +773,7 @@ export const AppcontextProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       backendUrl, token, setToken, userData, setUserData, events, loadingEvents, error,
       helpRequests, loadingHelpRequests, userHelpOffers, isLoggedIn,
       loadUserProfileData, updateUserProfile, fetchAllEvents, fetchAllHelpRequests, createHelpRequest,
-      offerHelp, hasUserOfferedHelp, deleteHelpRequest, login, loginDemoAccount, logout, joinEvent, leaveEvent,
+      offerHelp, hasUserOfferedHelp, deleteHelpRequest, login, logout, joinEvent, leaveEvent,
       createEvent, updateEvent, deleteEvent,
       teams, loadingTeams, fetchAllTeams, createTeam, joinTeam, leaveTeam, deleteTeam,
       notifications, loadingNotifications, fetchNotifications, markNotificationRead, markAllNotificationsRead,

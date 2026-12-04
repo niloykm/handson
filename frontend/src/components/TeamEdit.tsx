@@ -109,7 +109,7 @@ const TeamEdit = () => {
         
         <div className="mb-8">
           <h1 className="text-xl font-semibold text-gray-900 mb-1">Team Settings</h1>
-          <p className="text-[14px] text-gray-500">Manage your team's profile and visibility.</p>
+          <p className="text-[14px] text-gray-500">Manage your team&apos;s profile and visibility.</p>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-8">

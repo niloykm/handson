@@ -91,7 +91,7 @@ function TeamEdit() {
         >
           <div className="mb-12">
             <h1 className="text-4xl font-black text-slate-900 mb-2">Team Settings</h1>
-            <p className="text-slate-500 font-medium tracking-tight">Optimize your community's identity and reach.</p>
+            <p className="text-slate-500 font-medium tracking-tight">Optimize your community&apos;s identity and reach.</p>
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-10">

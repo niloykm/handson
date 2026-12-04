@@ -158,60 +158,69 @@ export const joinEvent = async (req, res) => {
   try {
     const eventId = req.params.id;
     const userId = req.user.id;
-
-    const event = await prisma.event.findUnique({
-      where: { id: eventId },
-      include: { participants: true }
-    });
-    
-    if (!event) {
-      return res.status(404).json({ success: false, message: "Event not found" });
-    }
-
-    const alreadyJoined = event.participants.some(p => p.id === userId);
-    if (alreadyJoined) {
-      return res.status(400).json({ success: false, message: "You are already registered for this event" });
-    }
-
-    if (event.maxParticipants && event.participants.length >= event.maxParticipants) {
-      return res.status(400).json({ success: false, message: "Event is already full" });
-    }
-
-    await prisma.event.update({
-      where: { id: eventId },
-      data: {
-        participants: { connect: { id: userId } }
-      }
-    });
-
     const pointsToAward = 10;
-    const user = await prisma.user.update({
-      where: { id: userId },
-      data: { points: { increment: pointsToAward } }
-    });
 
-    await prisma.notification.create({
-      data: {
-        type: "application",
-        title: "Joined Event",
-        message: `You successfully joined ${event.title}.`,
-        userId: userId
+    const result = await prisma.$transaction(async (tx) => {
+      const event = await tx.event.findUnique({
+        where: { id: eventId },
+        select: {
+          id: true,
+          title: true,
+          maxParticipants: true,
+          participants: { select: { id: true } },
+        },
+      });
+
+      if (!event) {
+        throw { status: 404, message: "Event not found" };
       }
-    });
 
-    // fetch updated event to return
-    const updatedEvent = await prisma.event.findUnique({
-      where: { id: eventId },
-      include: { participants: true }
+      const alreadyJoined = event.participants.some((p) => p.id === userId);
+      if (alreadyJoined) {
+        throw { status: 400, message: "You are already registered for this event" };
+      }
+
+      if (event.maxParticipants > 0 && event.participants.length >= event.maxParticipants) {
+        throw { status: 400, message: "Event is already full" };
+      }
+
+      const updatedEvent = await tx.event.update({
+        where: { id: eventId },
+        data: {
+          participants: { connect: { id: userId } },
+        },
+        include: {
+          participants: { select: { id: true, name: true, email: true } },
+        },
+      });
+
+      const user = await tx.user.update({
+        where: { id: userId },
+        data: { points: { increment: pointsToAward } },
+      });
+
+      await tx.notification.create({
+        data: {
+          type: "application",
+          title: "Joined Event",
+          message: `You successfully joined ${event.title}.`,
+          userId: userId,
+        },
+      });
+
+      return { updatedEvent, points: user.points };
     });
 
     res.status(200).json({
       success: true,
       message: `Successfully joined event and earned ${pointsToAward} points!`,
-      event: updatedEvent,
-      points: user.points,
+      event: result.updatedEvent,
+      points: result.points,
     });
   } catch (error) {
+    if (error && error.status) {
+      return res.status(error.status).json({ success: false, message: error.message });
+    }
     console.error("Error joining event:", error);
     res.status(500).json({ success: false, message: "Error joining event", error: error.message });
   }
@@ -259,7 +268,7 @@ export const updateEvent = async (req, res) => {
   try {
     const eventId = req.params.id;
     const userId = req.user.id;
-    const data = req.body;
+    const body = req.body || {};
 
     const event = await prisma.event.findUnique({ where: { id: eventId } });
     if (!event) {
@@ -269,13 +278,70 @@ export const updateEvent = async (req, res) => {
     if (event.creatorId !== userId) {
       return res.status(403).json({ success: false, message: "You can't update this event because you didn't create it" });
     }
-    
-    if (data.date) data.date = new Date(data.date);
-    if (data.maxParticipants) data.maxParticipants = parseInt(data.maxParticipants);
+
+    const allowedUpdates = {};
+    const stringFields = [
+      "title",
+      "description",
+      "category",
+      "urgency",
+      "status",
+      "timeCommitment",
+      "startTime",
+      "endTime",
+      "location",
+      "requirements",
+      "image",
+    ];
+    for (const field of stringFields) {
+      if (body[field] !== undefined) {
+        allowedUpdates[field] = String(body[field]);
+      }
+    }
+
+    if (body.latitude !== undefined) {
+      const lat = Number(body.latitude);
+      if (Number.isNaN(lat)) {
+        return res.status(400).json({ success: false, message: "Invalid latitude" });
+      }
+      allowedUpdates.latitude = lat;
+    }
+
+    if (body.longitude !== undefined) {
+      const lng = Number(body.longitude);
+      if (Number.isNaN(lng)) {
+        return res.status(400).json({ success: false, message: "Invalid longitude" });
+      }
+      allowedUpdates.longitude = lng;
+    }
+
+    if (body.recurring !== undefined) {
+      allowedUpdates.recurring = Boolean(body.recurring);
+    }
+
+    if (body.date !== undefined) {
+      const parsedDate = new Date(body.date);
+      if (Number.isNaN(parsedDate.getTime())) {
+        return res.status(400).json({ success: false, message: "Invalid event date" });
+      }
+      allowedUpdates.date = parsedDate;
+    }
+
+    if (body.maxParticipants !== undefined) {
+      const maxP = Number.parseInt(body.maxParticipants, 10);
+      if (!Number.isInteger(maxP) || maxP < 0) {
+        return res.status(400).json({ success: false, message: "maxParticipants must be a non-negative integer" });
+      }
+      allowedUpdates.maxParticipants = maxP;
+    }
+
+    if (Object.keys(allowedUpdates).length === 0) {
+      return res.status(400).json({ success: false, message: "No valid update fields provided" });
+    }
 
     const updatedEvent = await prisma.event.update({
       where: { id: eventId },
-      data: data
+      data: allowedUpdates,
     });
 
     res.status(200).json({

@@ -4,12 +4,12 @@ import Link from "next/link";
 import { useRouter, usePathname } from "next/navigation";
 import { Appcontext } from "../context/Appcontext";
 import { motion, AnimatePresence } from "framer-motion";
-import { Sun, Moon, Menu, X, User, LogOut, Terminal, Zap, ArrowRight } from "lucide-react";
+import { Sun, Moon, Menu, X, LogOut, Calendar } from "lucide-react";
 import { useTheme } from "../context/ThemeContext";
 
 export default function Navbar() {
   const { theme, toggleTheme } = useTheme();
-  const { token, userData, setToken, loginDemoAccount } = useContext(Appcontext);
+  const { token, userData, setToken } = useContext(Appcontext);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const router = useRouter();
@@ -34,19 +34,14 @@ export default function Navbar() {
     router.push("/login");
   };
 
-  const handle1ClickDemo = () => {
-    if (loginDemoAccount) loginDemoAccount();
-    router.push("/dashboard");
-  };
-
   const navLinks = [
     { name: "Overview", path: "/" },
-    { name: "Sandboxes", path: "/events" },
-    { name: "Peer Help", path: "/community-help" },
+    { name: "Events", path: "/events" },
+    { name: "Mutual Aid", path: "/community-help" },
     { name: "Teams", path: "/teams" },
-    { name: "Telemetry", path: "/dashboard" },
-    { name: "Pair Chat", path: "/chat" },
-    { name: "Docs", path: "/support" },
+    { name: "Dashboard", path: "/dashboard" },
+    { name: "Chat", path: "/chat" },
+    { name: "Support", path: "/support" },
   ];
 
   return (
@@ -70,7 +65,7 @@ export default function Navbar() {
                 HandsOn
               </span>
               <span className="text-[10px] font-mono text-neutral-400 font-medium tracking-wide">
-                Developer Sandboxes
+                Community Volunteering
               </span>
             </div>
           </Link>
@@ -124,7 +119,7 @@ export default function Navbar() {
                   <div className="w-4 h-4 rounded bg-emerald-600 dark:bg-emerald-500 text-white flex items-center justify-center text-[10px] font-bold overflow-hidden">
                     {userData?.name?.charAt(0) || "U"}
                   </div>
-                  <span className="truncate max-w-[90px]">{userData?.name?.split(' ')[0] || "Sandbox"}</span>
+                  <span className="truncate max-w-[90px]">{userData?.name?.split(' ')[0] || "Account"}</span>
                 </Link>
                 <button
                   type="button"
@@ -138,15 +133,6 @@ export default function Navbar() {
               </div>
             ) : (
               <div className="flex items-center gap-2 font-mono text-xs">
-                <button
-                  type="button"
-                  onClick={handle1ClickDemo}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200/60 dark:border-emerald-800/40 rounded-md hover:bg-emerald-100 dark:hover:bg-emerald-900/50 transition-colors cursor-pointer"
-                  title="Explore as Recruiter or Developer"
-                >
-                  <Zap className="w-3.5 h-3.5 stroke-[1.5]" />
-                  <span>⚡ 1-Click Demo</span>
-                </button>
                 <Link
                   href="/login"
                   className="px-2.5 py-1 text-xs font-medium text-neutral-400 hover:text-zinc-900 dark:hover:text-white transition-colors"
@@ -157,7 +143,7 @@ export default function Navbar() {
                   href="/signup"
                   className="btn-saas btn-primary text-xs !h-7 !px-3 rounded-md font-semibold font-mono"
                 >
-                  Launch Sandbox
+                  Get Started
                 </Link>
               </div>
             )}
@@ -232,8 +218,8 @@ export default function Navbar() {
                     href="/dashboard"
                     className="btn-saas btn-outline w-full justify-between !h-8 text-xs font-mono"
                   >
-                    <span>Developer Dashboard</span>
-                    <Terminal className="w-4 h-4 stroke-[1.5]" />
+                    <span>Volunteer Dashboard</span>
+                    <Calendar className="w-4 h-4 stroke-[1.5]" />
                   </Link>
                   <button
                     type="button"
@@ -245,23 +231,13 @@ export default function Navbar() {
                   </button>
                 </div>
               ) : (
-                <div className="space-y-2">
-                  <button
-                    type="button"
-                    onClick={handle1ClickDemo}
-                    className="w-full py-2 text-xs font-semibold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200/60 dark:border-emerald-800/40 rounded-md text-center cursor-pointer flex items-center justify-center gap-1.5"
-                  >
-                    <Zap className="w-3.5 h-3.5 stroke-[1.5]" />
-                    <span>⚡ 1-Click Recruiter Demo</span>
-                  </button>
-                  <div className="grid grid-cols-2 gap-2">
-                    <Link href="/login" className="btn-saas btn-secondary text-center justify-center !h-8 text-xs font-mono">
-                      Sign In
-                    </Link>
-                    <Link href="/signup" className="btn-saas btn-primary text-center justify-center !h-8 text-xs font-mono">
-                      Launch
-                    </Link>
-                  </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <Link href="/login" className="btn-saas btn-secondary text-center justify-center !h-8 text-xs font-mono">
+                    Sign In
+                  </Link>
+                  <Link href="/signup" className="btn-saas btn-primary text-center justify-center !h-8 text-xs font-mono">
+                    Get Started
+                  </Link>
                 </div>
               )}
             </div>

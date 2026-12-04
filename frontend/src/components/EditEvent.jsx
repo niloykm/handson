@@ -92,7 +92,7 @@ function EditEvent() {
       }
     };
 
-    if (id && backendUrl && token) fetchEventData();
+    if (id && token) fetchEventData();
   }, [id, backendUrl, token]);
 
   const handleChange = (e) => {

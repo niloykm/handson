@@ -2,6 +2,7 @@ import express from "express";
 import {
   createTeam,
   deleteTeam,
+  getAllTeams,
   getPublicTeams,
   getTeamById,
   getTeamLeaderboard,

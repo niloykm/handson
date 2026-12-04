@@ -310,7 +310,7 @@ export default function DashboardPage() {
                 <div className="pt-4 border-t border-zinc-100 dark:border-zinc-800/80">
                   <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-xs text-emerald-800 dark:text-emerald-300 flex items-center gap-2 font-medium">
                     <Sparkles size={14} className="shrink-0" />
-                    <span>Eligible for 2026 "Green Pillar" Volunteer Badge!</span>
+                    <span>Eligible for 2026 &quot;Green Pillar&quot; Volunteer Badge!</span>
                   </div>
                 </div>
               </div>
@@ -332,7 +332,7 @@ export default function DashboardPage() {
                 <div className="card-saas !p-12 text-center bg-white dark:bg-zinc-900">
                   <Ticket size={32} className="mx-auto mb-2 text-zinc-400" />
                   <h4 className="text-sm font-semibold text-zinc-900 dark:text-white">No Tickets Yet</h4>
-                  <p className="text-xs text-zinc-400 mb-4">You haven't RSVP'd for any upcoming initiatives.</p>
+                  <p className="text-xs text-zinc-400 mb-4">You haven&apos;t RSVP&apos;d for any upcoming initiatives.</p>
                   <Link href="/events" className="btn-saas btn-primary text-xs">
                     Browse Opportunities
                   </Link>

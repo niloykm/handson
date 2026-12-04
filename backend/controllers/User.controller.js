@@ -1,7 +1,19 @@
+import axios from "axios";
 import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
 import validator from "validator";
 import prisma from "../configs/prisma.js";
+
+const JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN || "7d";
+
+const signAuthToken = (userId) => {
+  if (!process.env.JWT_SECRET) {
+    throw new Error("JWT_SECRET is not configured");
+  }
+  return jwt.sign({ id: userId }, process.env.JWT_SECRET, {
+    expiresIn: JWT_EXPIRES_IN,
+  });
+};
 
 const parseJsonField = (field) => {
   try {
@@ -49,7 +61,7 @@ const registerUser = async (req, res) => {
       }
     });
 
-    const token = jwt.sign({ id: newUser.id }, process.env.JWT_SECRET);
+    const token = signAuthToken(newUser.id);
     res.status(201).json({ success: true, token });
   } catch (error) {
     console.log("ERROR in registerUser:", error);
@@ -79,7 +91,7 @@ const loginUser = async (req, res) => {
     if (!isMatch) {
       return res.status(400).json({ success: false, message: "Invalid password" });
     } else {
-      const token = jwt.sign({ id: user.id }, process.env.JWT_SECRET);
+      const token = signAuthToken(user.id);
       res.status(200).json({ success: true, token });
     }
   } catch (error) {
@@ -161,19 +173,36 @@ const updateUser = async (req, res) => {
   }
 };
 
-// Get all pending hours (admin function)
+// Get all pending hours (organizer/admin function)
 const getPendingHours = async (req, res) => {
   try {
+    const isAdmin = req.user.role === "admin";
+    const isOrganizer =
+      req.user.role === "organizer" || (req.user.eventsCreatedCount || 0) > 0;
+
+    if (!isAdmin && !isOrganizer) {
+      return res.status(403).json({
+        success: false,
+        message: "Organizer or admin role required to view pending hours",
+      });
+    }
+
+    const whereClause = isAdmin
+      ? { status: "pending" }
+      : {
+          status: "pending",
+          userId: { not: req.user.id },
+          event: { creatorId: req.user.id },
+        };
+
     const pendingHours = await prisma.pendingHour.findMany({
-      where: { status: "pending" },
+      where: whereClause,
       include: {
         user: { select: { name: true, email: true } },
-        event: true
-      }
+        event: true,
+      },
     });
 
-    // Formatting it nicely to roughly match old behavior where it returned users
-    // But returning pending hours directly is cleaner.
     res.status(200).json({
       success: true,
       pendingHours: pendingHours,
@@ -191,11 +220,39 @@ const approveHours = async (req, res) => {
     const approverId = req.user.id;
 
     const pendingHour = await prisma.pendingHour.findUnique({
-      where: { id: pendingHourId }
+      where: { id: pendingHourId },
+      include: {
+        event: { select: { id: true, creatorId: true, title: true } },
+      },
     });
 
     if (!pendingHour || pendingHour.userId !== userId) {
       return res.status(404).json({ success: false, message: "Pending hour entry not found" });
+    }
+
+    if (pendingHour.userId === approverId) {
+      return res.status(403).json({
+        success: false,
+        message: "You cannot approve or reject your own volunteer hours",
+      });
+    }
+
+    const isAdmin = req.user.role === "admin";
+    const isEventOrganizer =
+      Boolean(pendingHour.event) && pendingHour.event.creatorId === approverId;
+
+    if (!isAdmin && !isEventOrganizer) {
+      return res.status(403).json({
+        success: false,
+        message: "Only the event organizer or an admin can review these hours",
+      });
+    }
+
+    if (pendingHour.status !== "pending") {
+      return res.status(400).json({
+        success: false,
+        message: "Pending hour entry has already been reviewed",
+      });
     }
 
     let verifications = parseJsonField(pendingHour.verifications);
@@ -203,24 +260,24 @@ const approveHours = async (req, res) => {
       verifications.push(approverId);
     }
 
-    const pointsEarned = pendingHour.hours * 20;
+    const pointsEarned = Math.round(pendingHour.hours * 20);
 
     const [updatedPendingHour, updatedUser] = await prisma.$transaction([
       prisma.pendingHour.update({
         where: { id: pendingHourId },
         data: {
           status: "approved",
-          verifications: JSON.stringify(verifications)
-        }
+          verifications: JSON.stringify(verifications),
+        },
       }),
       prisma.user.update({
         where: { id: userId },
         data: {
           volunteerHours: { increment: pendingHour.hours },
-          points: { increment: pointsEarned }
+          points: { increment: pointsEarned },
         },
-        include: { pendingHours: true }
-      })
+        include: { pendingHours: true },
+      }),
     ]);
 
     await prisma.notification.create({
@@ -228,8 +285,8 @@ const approveHours = async (req, res) => {
         type: "application",
         title: "Hours Approved",
         message: `Your pending hours have been approved! You earned ${pointsEarned} points.`,
-        userId: userId
-      }
+        userId: userId,
+      },
     });
 
     res.status(200).json({
@@ -254,11 +311,39 @@ const rejectHours = async (req, res) => {
     const reviewerId = req.user.id;
 
     const pendingHour = await prisma.pendingHour.findUnique({
-      where: { id: pendingHourId }
+      where: { id: pendingHourId },
+      include: {
+        event: { select: { id: true, creatorId: true, title: true } },
+      },
     });
 
     if (!pendingHour || pendingHour.userId !== userId) {
       return res.status(404).json({ success: false, message: "Pending hour entry not found" });
+    }
+
+    if (pendingHour.userId === reviewerId) {
+      return res.status(403).json({
+        success: false,
+        message: "You cannot approve or reject your own volunteer hours",
+      });
+    }
+
+    const isAdmin = req.user.role === "admin";
+    const isEventOrganizer =
+      Boolean(pendingHour.event) && pendingHour.event.creatorId === reviewerId;
+
+    if (!isAdmin && !isEventOrganizer) {
+      return res.status(403).json({
+        success: false,
+        message: "Only the event organizer or an admin can review these hours",
+      });
+    }
+
+    if (pendingHour.status !== "pending") {
+      return res.status(400).json({
+        success: false,
+        message: "Pending hour entry has already been reviewed",
+      });
     }
 
     let verifications = parseJsonField(pendingHour.verifications);
@@ -270,8 +355,8 @@ const rejectHours = async (req, res) => {
       where: { id: pendingHourId },
       data: {
         status: "rejected",
-        verifications: JSON.stringify(verifications)
-      }
+        verifications: JSON.stringify(verifications),
+      },
     });
 
     const user = await prisma.user.findUnique({ where: { id: userId }, include: { pendingHours: true } });
@@ -281,8 +366,8 @@ const rejectHours = async (req, res) => {
         type: "application",
         title: "Hours Rejected",
         message: `Your pending hours have been rejected.`,
-        userId: userId
-      }
+        userId: userId,
+      },
     });
 
     res.status(200).json({
@@ -299,40 +384,77 @@ const rejectHours = async (req, res) => {
 const googleLogin = async (req, res) => {
   try {
     const { token } = req.body;
-    if (!token) {
+    if (!token || typeof token !== "string") {
       return res.status(400).json({ success: false, message: "Google token is required" });
     }
 
-    const decoded = jwt.decode(token);
-    if (!decoded || !decoded.email) {
-      return res.status(400).json({ success: false, message: "Invalid Google token payload" });
+    if (!process.env.GOOGLE_CLIENT_ID) {
+      return res.status(503).json({
+        success: false,
+        message: "Google authentication is not configured on the server",
+      });
     }
 
-    const { email, name, sub: googleId } = decoded;
+    let tokenInfo;
+    try {
+      const response = await axios.get("https://oauth2.googleapis.com/tokeninfo", {
+        params: { id_token: token },
+        timeout: 5000,
+      });
+      tokenInfo = response.data;
+    } catch (verifyError) {
+      return res.status(401).json({
+        success: false,
+        message: "Invalid or expired Google ID token",
+      });
+    }
+
+    const validIssuers = new Set(["https://accounts.google.com", "accounts.google.com"]);
+    const emailVerified =
+      tokenInfo?.email_verified === true || tokenInfo?.email_verified === "true";
+    const isNotExpired = Number(tokenInfo?.exp) * 1000 > Date.now();
+
+    if (
+      !tokenInfo ||
+      !tokenInfo.sub ||
+      !tokenInfo.email ||
+      !emailVerified ||
+      !validIssuers.has(tokenInfo.iss) ||
+      !isNotExpired ||
+      tokenInfo.aud !== process.env.GOOGLE_CLIENT_ID
+    ) {
+      return res.status(401).json({
+        success: false,
+        message: "Google token verification failed",
+      });
+    }
+
+    const { email, name, sub: googleId } = tokenInfo;
 
     let user = await prisma.user.findFirst({
-      where: { OR: [{ googleId }, { email }] }
+      where: { OR: [{ googleId }, { email }] },
     });
 
     if (!user) {
       user = await prisma.user.create({
         data: {
-          name,
+          name: name || email.split("@")[0],
           email,
           googleId,
           emailVerified: true,
-          verificationLevel: "Bronze"
-        }
+          verificationLevel: "Bronze",
+        },
       });
     } else if (!user.googleId) {
       user = await prisma.user.update({
         where: { id: user.id },
-        data: { googleId }
+        data: { googleId, emailVerified: true },
       });
     }
 
-    const backendToken = jwt.sign({ id: user.id }, process.env.JWT_SECRET);
-    res.status(200).json({ success: true, token: backendToken, user });
+    const backendToken = signAuthToken(user.id);
+    const { password, ...userWithoutPassword } = user;
+    res.status(200).json({ success: true, token: backendToken, user: userWithoutPassword });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
   }

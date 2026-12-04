@@ -11,7 +11,7 @@ import { toast } from "react-toastify";
 import PageWrapper from "../../components/PageWrapper";
 
 const SignUp = () => {
-  const { backendUrl, setToken, loginDemoAccount } = useContext(Appcontext);
+  const { backendUrl, setToken, loadUserProfileData } = useContext(Appcontext);
   const router = useRouter();
   const [formData, setFormData] = useState({ name: "", email: "", password: "" });
   const [loading, setLoading] = useState(false);
@@ -20,77 +20,31 @@ const SignUp = () => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
   };
 
-  const triggerMockLogin = async (provider: string) => {
-    setLoading(true);
-    try {
-      let userEmail = "";
-      let userName = "";
-
-      // Automatically generate a mock email for the provider without prompting the user
-      userEmail = `user@${provider.toLowerCase()}.com`;
-      userName = userEmail.split("@")[0] || `${provider} User`;
-
-      let tokenToSave = "";
-      try {
-        const res = await axios.post("/api/user/google", { provider, email: userEmail, name: userName });
-        if (res.data && res.data.success && res.data.token) {
-          tokenToSave = res.data.token;
-        }
-      } catch (e) {}
-
-      if (!tokenToSave) {
-        const header = btoa(JSON.stringify({ alg: "HS256", typ: "JWT" }));
-        const payload = btoa(JSON.stringify({
-          email: userEmail,
-          name: userName,
-          sub: `${provider.toLowerCase()}-${Date.now()}`
-        }));
-        tokenToSave = `${header}.${payload}.mocksignature`;
-      }
-
-      localStorage.setItem("token", tokenToSave);
-      setToken(tokenToSave);
-      toast.success(`Account created for ${userEmail} via ${provider}!`);
-      router.push("/");
-    } catch (err) {
-      toast.error(`${provider} Sign-Up failed`);
-    } finally {
-      setLoading(false);
-    }
-  };
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
     try {
-      let tokenToSave = "";
-      try {
-        const res = await axios.post("/api/user/signup", {
-          name: formData.name,
-          email: formData.email,
-          password: formData.password
-        });
-        if (res.data && res.data.success && res.data.token) {
-          tokenToSave = res.data.token;
+      const apiBase = (backendUrl || "").replace(/\/$/, "");
+      const endpoint = apiBase ? `${apiBase}/api/user/register` : "/api/user/signup";
+      const res = await axios.post(endpoint, {
+        name: formData.name,
+        email: formData.email,
+        password: formData.password,
+      });
+
+      if (res?.data?.success && res.data.token) {
+        localStorage.setItem("token", res.data.token);
+        setToken(res.data.token);
+        if (loadUserProfileData) {
+          await loadUserProfileData();
         }
-      } catch (e) {}
-
-      if (!tokenToSave) {
-        const header = btoa(JSON.stringify({ alg: "HS256", typ: "JWT" }));
-        const payload = btoa(JSON.stringify({
-          email: formData.email,
-          name: formData.name || formData.email.split("@")[0],
-          sub: "user-id-12345"
-        }));
-        tokenToSave = `${header}.${payload}.mocksignature`;
+        toast.success("Account created! Welcome to HandsOn.");
+        router.push("/");
+      } else {
+        toast.error(res?.data?.message || "Registration failed");
       }
-
-      localStorage.setItem("token", tokenToSave);
-      setToken(tokenToSave);
-      toast.success("Account created! Welcome to HandsOn.");
-      router.push("/");
     } catch (error: any) {
-      toast.error("Registration failed");
+      toast.error(error?.response?.data?.message || "Registration failed");
     } finally {
       setLoading(false);
     }
@@ -109,22 +63,8 @@ const SignUp = () => {
               H
             </div>
             <h2 className="text-lg font-bold text-zinc-900 dark:text-white tracking-tight">Create Account</h2>
-            <p className="text-zinc-500 dark:text-zinc-400 text-xs mt-0.5">Join 2,400+ local community volunteers</p>
+            <p className="text-zinc-500 dark:text-zinc-400 text-xs mt-0.5">Join local community volunteers on HandsOn</p>
           </div>
-
-          {/* 1-Click Recruiter Demo Button */}
-          <button
-            type="button"
-            onClick={() => {
-              if (loginDemoAccount) loginDemoAccount();
-              toast.success("Welcome, Niloy Kumar (Lead Organizer & Volunteer)!");
-              router.push("/dashboard");
-            }}
-            className="w-full mb-4 py-2.5 px-3 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-semibold text-xs flex items-center justify-center gap-2 shadow-sm transition-all cursor-pointer"
-          >
-            <Sparkles size={14} />
-            <span>⚡ 1-Click Demo (Explore as Organizer)</span>
-          </button>
 
           <form className="space-y-3.5" onSubmit={handleSubmit}>
             <div className="space-y-1">
@@ -189,32 +129,7 @@ const SignUp = () => {
             </button>
           </form>
 
-          <div className="my-4 flex items-center">
-            <div className="flex-grow border-t border-zinc-200 dark:border-zinc-800"></div>
-            <span className="mx-2 text-zinc-400 text-[10px] uppercase tracking-wider">Or</span>
-            <div className="flex-grow border-t border-zinc-200 dark:border-zinc-800"></div>
-          </div>
-
-          <div className="grid grid-cols-2 gap-2 mb-4">
-            <button 
-              type="button"
-              onClick={() => triggerMockLogin("Google")}
-              className="btn-saas btn-secondary text-xs justify-center"
-            >
-              <FaGoogle size={13} />
-              <span>Google</span>
-            </button>
-            <button 
-              type="button"
-              onClick={() => triggerMockLogin("GitHub")}
-              className="btn-saas btn-secondary text-xs justify-center"
-            >
-              <FaGithub size={13} />
-              <span>GitHub</span>
-            </button>
-          </div>
-
-          <div className="text-center text-xs pt-1">
+          <div className="text-center text-xs pt-4">
             <p className="text-zinc-500 dark:text-zinc-400">
               Already have an account?{" "}
               <Link href="/login" className="text-emerald-600 dark:text-emerald-400 font-semibold hover:underline">

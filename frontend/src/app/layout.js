@@ -14,8 +14,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata = {
-  title: "HandsOn — Interactive Developer Sandboxes & Polyglot Runtimes",
-  description: "Execute code in 14 runtimes with sub-30ms isolated microVM sandboxes. Real-time engineering practice, live technical pair programming, and automated verification.",
+  title: "HandsOn — Community Volunteering, Local Events & Mutual Aid",
+  description: "Discover local volunteer events, reserve spots with capacity tracking, coordinate neighborhood mutual aid, and log verified community impact hours.",
 };
 
 export default function RootLayout({ children }) {

@@ -8,31 +8,30 @@ export default function Footer() {
   const currentYear = new Date().getFullYear();
   const [modalContent, setModalContent] = useState<{ title: string; content: string } | null>(null);
 
-  const securityContent = `HandsOn enforces hardware-isolated Firecracker microVMs with dedicated cgroups v2, locked egress firewalling, and AES-256 encryption for environment variable vaults. Memory spaces are flushed immediately upon sandbox disposal, guaranteeing zero persistence across sessions.`;
-  const privacyContent = `We adhere strictly to privacy-by-design principles. We do not sell developer telemetry, track browsing behavior across third-party websites, or retain unencrypted source code executed in public sandboxes.`;
-  const termsContent = `The HandsOn platform is provided under strict developer compliance terms. Users agree not to execute cryptomining payloads, unauthorized port scans, or malicious network attacks through ephemeral runtime namespaces.`;
+  const securityContent = `HandsOn enforces authenticated sessions, organizer-verified volunteer hour approvals, and transactional seat capacity guards across every community initiative.`;
+  const privacyContent = `We collect only the profile details, event registrations, and volunteer logs you submit to coordinate local initiatives and verify service hours.`;
+  const termsContent = `Volunteers and organizers agree to post accurate local opportunities, uphold respectful community conduct, and submit truthful service hour records.`;
 
   return (
     <footer className="border-t border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-neutral-400 text-xs py-12">
       <div className="container mx-auto px-4 md:px-6 lg:px-8 max-w-7xl">
         
-        {/* Status Telemetry Banner */}
+        {/* Community Network Banner */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-8 mb-8 border-b border-zinc-200 dark:border-zinc-800 gap-3">
           <div className="flex items-center gap-2.5 font-mono text-xs">
             <span className="relative flex h-2 w-2">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
               <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
             </span>
             <span className="font-semibold text-zinc-900 dark:text-white">
-              All 14 MicroVM Clusters Operational
+              HandsOn Community Network
             </span>
             <span className="text-zinc-400 dark:text-zinc-600">•</span>
-            <span className="text-neutral-400 tabular-nums">p99 avg: 22.4ms</span>
+            <span className="text-neutral-400">Local Volunteering, Mutual Aid & Impact Tracking</span>
           </div>
 
           <div className="font-mono text-[11px] text-neutral-400 flex items-center gap-2">
-            <span>Global Edge Nodes:</span>
-            <span className="text-zinc-800 dark:text-zinc-200 font-medium">us-east • eu-west • ap-southeast</span>
+            <span>Verified Hours</span>
+            <span className="text-zinc-800 dark:text-zinc-200 font-medium">Organizer Reviewed • Map & Grid Discovery</span>
           </div>
         </div>
 
@@ -49,12 +48,12 @@ export default function Footer() {
                 HandsOn
               </span>
               <span className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 border border-zinc-200 dark:border-zinc-700">
-                v2.4 LTS
+                Community Hub
               </span>
             </Link>
 
             <p className="text-neutral-400 text-xs leading-relaxed max-w-sm">
-              The high-density technical sandbox and collaborative engineering platform. Hardware-isolated microVMs, polyglot execution runtimes, and real-time assertion telemetry.
+              Connect with local volunteer events, coordinate neighborhood mutual aid, form volunteer teams, and track organizer-verified impact hours.
             </p>
 
             <div className="flex items-center gap-2.5 pt-1">
@@ -88,83 +87,83 @@ export default function Footer() {
             </div>
           </div>
 
-          {/* Column 1: Core Architecture */}
+          {/* Column 1: Volunteering */}
           <div>
             <h3 className="font-semibold text-zinc-900 dark:text-zinc-100 mb-3 text-xs uppercase tracking-wider font-mono">
-              Architecture
+              Volunteering
             </h3>
             <ul className="space-y-2 font-mono text-xs">
               <li>
                 <Link href="/events" className="hover:text-zinc-900 dark:hover:text-white transition-colors duration-150 ease-out">
-                  MicroVM Engine
+                  Browse Events
                 </Link>
               </li>
               <li>
-                <Link href="/events" className="hover:text-zinc-900 dark:hover:text-white transition-colors duration-150 ease-out">
-                  WASM Isolates
-                </Link>
-              </li>
-              <li>
-                <Link href="/dashboard" className="hover:text-zinc-900 dark:hover:text-white transition-colors duration-150 ease-out">
-                  Assertion Harness
+                <Link href="/create-event" className="hover:text-zinc-900 dark:hover:text-white transition-colors duration-150 ease-out">
+                  Host an Event
                 </Link>
               </li>
               <li>
                 <Link href="/dashboard" className="hover:text-zinc-900 dark:hover:text-white transition-colors duration-150 ease-out">
-                  cgroups Telemetry
+                  Impact Dashboard
+                </Link>
+              </li>
+              <li>
+                <Link href="/profile" className="hover:text-zinc-900 dark:hover:text-white transition-colors duration-150 ease-out">
+                  Volunteer Profile
                 </Link>
               </li>
             </ul>
           </div>
 
-          {/* Column 2: Labs & Collaboration */}
+          {/* Column 2: Community & Teams */}
           <div>
             <h3 className="font-semibold text-zinc-900 dark:text-zinc-100 mb-3 text-xs uppercase tracking-wider font-mono">
-              Sandboxes & Labs
+              Community
             </h3>
             <ul className="space-y-2 font-mono text-xs">
               <li>
-                <Link href="/events" className="hover:text-zinc-900 dark:hover:text-white transition-colors duration-150 ease-out">
-                  Active Labs
-                </Link>
-              </li>
-              <li>
                 <Link href="/community-help" className="hover:text-zinc-900 dark:hover:text-white transition-colors duration-150 ease-out">
-                  Peer Debugging
+                  Mutual Aid
                 </Link>
               </li>
               <li>
                 <Link href="/teams" className="hover:text-zinc-900 dark:hover:text-white transition-colors duration-150 ease-out">
-                  Engineering Squads
+                  Volunteer Teams
                 </Link>
               </li>
               <li>
                 <Link href="/chat" className="hover:text-zinc-900 dark:hover:text-white transition-colors duration-150 ease-out">
-                  Pair Terminal
+                  Community Chat
+                </Link>
+              </li>
+              <li>
+                <Link href="/support" className="hover:text-zinc-900 dark:hover:text-white transition-colors duration-150 ease-out">
+                  Support & Donations
                 </Link>
               </li>
             </ul>
           </div>
 
-          {/* Column 3: Governance & Security */}
+          {/* Column 3: Governance & Safety */}
           <div>
             <h3 className="font-semibold text-zinc-900 dark:text-zinc-100 mb-3 text-xs uppercase tracking-wider font-mono">
-              Compliance
+              Trust & Safety
             </h3>
             <ul className="space-y-2 font-mono text-xs">
               <li>
                 <button
                   type="button"
-                  onClick={() => setModalContent({ title: "Hardware Security Whitepaper", content: securityContent })}
+                  onClick={() => setModalContent({ title: "Verification & Safety", content: securityContent })}
                   className="hover:text-zinc-900 dark:hover:text-white transition-colors duration-150 ease-out cursor-pointer text-left"
                 >
-                  Security Spec
+                  Safety Guidelines
                 </button>
               </li>
               <li>
                 <button
                   type="button"
-                  onClick={() => setModalContent({ title: "Privacy Architecture", content: privacyContent })}
+                  onClick={() => setModalContent({ title: "Privacy Policy", content: privacyContent })}
                   className="hover:text-zinc-900 dark:hover:text-white transition-colors duration-150 ease-out cursor-pointer text-left"
                 >
                   Privacy Policy
@@ -173,7 +172,7 @@ export default function Footer() {
               <li>
                 <button
                   type="button"
-                  onClick={() => setModalContent({ title: "Terms of Execution", content: termsContent })}
+                  onClick={() => setModalContent({ title: "Community Terms", content: termsContent })}
                   className="hover:text-zinc-900 dark:hover:text-white transition-colors duration-150 ease-out cursor-pointer text-left"
                 >
                   Terms of Service
@@ -189,17 +188,15 @@ export default function Footer() {
 
         </div>
 
-        {/* Bottom Legal & Shortcut Row */}
+        {/* Bottom Legal Row */}
         <div className="pt-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4 font-mono text-[11px] text-neutral-400">
           <div>
-            &copy; {currentYear} HandsOn Platform Inc. Open Source Core under MIT License.
+            &copy; {currentYear} HandsOn Community Platform.
           </div>
 
           <div className="flex items-center gap-4">
-            <span className="hidden sm:inline">
-              Shortcut: <kbd className="px-1.5 py-0.5 rounded bg-zinc-100 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-700 dark:text-zinc-300">⌘K</kbd> to search runtimes
-            </span>
-            <span>WCAG AA Compliant</span>
+            <span>Organizer-Verified Hours</span>
+            <span>WCAG AA Accessible</span>
           </div>
         </div>
 

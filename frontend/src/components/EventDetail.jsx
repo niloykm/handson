@@ -19,6 +19,7 @@ import {
 } from "react-icons/hi";
 import { toast } from "react-toastify";
 import EventCompletion from "./EventCompletion";
+import DateDisplay from "./DateDisplay";
 import { SEED_EVENTS } from "../data/handsonSeedData";
 
 function EventDetail() {
