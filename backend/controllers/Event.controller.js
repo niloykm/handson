@@ -155,74 +155,107 @@ export const getEventById = async (req, res) => {
 };
 
 export const joinEvent = async (req, res) => {
-  try {
-    const eventId = req.params.id;
-    const userId = req.user.id;
-    const pointsToAward = 10;
+  const eventId = req.params.id;
+  const userId = req.user.id;
+  const pointsToAward = 10;
+  const maxRetries = 3;
 
-    const result = await prisma.$transaction(async (tx) => {
-      const event = await tx.event.findUnique({
-        where: { id: eventId },
-        select: {
-          id: true,
-          title: true,
-          maxParticipants: true,
-          participants: { select: { id: true } },
-        },
+  for (let attempt = 0; attempt <= maxRetries; attempt++) {
+    try {
+      const result = await prisma.$transaction(async (tx) => {
+        const event = await tx.event.findUnique({
+          where: { id: eventId },
+          select: {
+            id: true,
+            title: true,
+            maxParticipants: true,
+            participants: { select: { id: true } },
+          },
+        });
+
+        if (!event) {
+          throw { status: 404, message: "Event not found" };
+        }
+
+        const alreadyJoined = event.participants.some((p) => p.id === userId);
+        if (alreadyJoined) {
+          throw { status: 400, message: "You are already registered for this event" };
+        }
+
+        if (event.maxParticipants > 0 && event.participants.length >= event.maxParticipants) {
+          throw { status: 400, message: "Event is already full" };
+        }
+
+        const updatedEvent = await tx.event.update({
+          where: { id: eventId },
+          data: {
+            participants: { connect: { id: userId } },
+          },
+          include: {
+            participants: { select: { id: true, name: true, email: true } },
+          },
+        });
+
+        // Re-check capacity after connect inside transaction so concurrent bookings roll back atomically
+        const postCheck = await tx.event.findUnique({
+          where: { id: eventId },
+          select: {
+            maxParticipants: true,
+            _count: { select: { participants: true } },
+          },
+        });
+
+        if (
+          postCheck &&
+          postCheck.maxParticipants > 0 &&
+          postCheck._count.participants > postCheck.maxParticipants
+        ) {
+          throw { status: 400, message: "Event is already full" };
+        }
+
+        const user = await tx.user.update({
+          where: { id: userId },
+          data: { points: { increment: pointsToAward } },
+        });
+
+        await tx.notification.create({
+          data: {
+            type: "application",
+            title: "Joined Event",
+            message: `You successfully joined ${event.title}.`,
+            userId: userId,
+          },
+        });
+
+        return { updatedEvent, points: user.points };
       });
 
-      if (!event) {
-        throw { status: 404, message: "Event not found" };
+      return res.status(200).json({
+        success: true,
+        message: `Successfully joined event and earned ${pointsToAward} points!`,
+        event: result.updatedEvent,
+        points: result.points,
+      });
+    } catch (error) {
+      if (error && error.status) {
+        return res.status(error.status).json({ success: false, message: error.message });
       }
-
-      const alreadyJoined = event.participants.some((p) => p.id === userId);
-      if (alreadyJoined) {
-        throw { status: 400, message: "You are already registered for this event" };
+      if (error?.code === "P2002") {
+        return res.status(400).json({
+          success: false,
+          message: "You are already registered for this event",
+        });
       }
-
-      if (event.maxParticipants > 0 && event.participants.length >= event.maxParticipants) {
-        throw { status: 400, message: "Event is already full" };
+      const isBusy =
+        error?.code === "P2034" ||
+        (typeof error?.message === "string" && error.message.includes("SQLITE_BUSY"));
+      if (isBusy && attempt < maxRetries) {
+        await new Promise((resolve) => setTimeout(resolve, 25 * (attempt + 1)));
+        continue;
       }
-
-      const updatedEvent = await tx.event.update({
-        where: { id: eventId },
-        data: {
-          participants: { connect: { id: userId } },
-        },
-        include: {
-          participants: { select: { id: true, name: true, email: true } },
-        },
-      });
-
-      const user = await tx.user.update({
-        where: { id: userId },
-        data: { points: { increment: pointsToAward } },
-      });
-
-      await tx.notification.create({
-        data: {
-          type: "application",
-          title: "Joined Event",
-          message: `You successfully joined ${event.title}.`,
-          userId: userId,
-        },
-      });
-
-      return { updatedEvent, points: user.points };
-    });
-
-    res.status(200).json({
-      success: true,
-      message: `Successfully joined event and earned ${pointsToAward} points!`,
-      event: result.updatedEvent,
-      points: result.points,
-    });
-  } catch (error) {
-    if (error && error.status) {
-      return res.status(error.status).json({ success: false, message: error.message });
+      console.error("Error joining event:", error);
+      return res.status(500).json({ success: false, message: "Error joining event", error: error.message });
     }
-    console.error("Error joining event:", error);
-    res.status(500).json({ success: false, message: "Error joining event", error: error.message });
   }
 };
 

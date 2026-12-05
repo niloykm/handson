@@ -17,19 +17,76 @@ const AdminPendingHours = () => {
   const { backendUrl, token } = useContext(Appcontext);
   const [pendingUsers, setPendingUsers] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [errorMessage, setErrorMessage] = useState(null);
   const [processingAction, setProcessingAction] = useState(null);
 
+  const normalizePendingHours = (items) => {
+    if (!Array.isArray(items)) return [];
+    const grouped = new Map();
+
+    for (const item of items) {
+      // Support both flat Prisma PendingHour[] records and legacy user-grouped objects
+      if (Array.isArray(item?.pendingHours)) {
+        const uid = item.id || item._id;
+        if (!uid) continue;
+        grouped.set(uid, {
+          id: uid,
+          name: item.name || "Volunteer",
+          email: item.email || "",
+          pendingHours: item.pendingHours.map((entry) => ({
+            ...entry,
+            id: entry.id || entry._id,
+          })),
+        });
+        continue;
+      }
+
+      const uid = item?.userId;
+      if (!uid) continue;
+      if (!grouped.has(uid)) {
+        grouped.set(uid, {
+          id: uid,
+          name: item.user?.name || "Volunteer",
+          email: item.user?.email || "",
+          pendingHours: [],
+        });
+      }
+      grouped.get(uid).pendingHours.push({
+        ...item,
+        id: item.id || item._id,
+      });
+    }
+
+    return Array.from(grouped.values()).filter((u) =>
+      u.pendingHours.some((entry) => entry.status === "pending")
+    );
+  };
+
   const fetchPendingHours = async () => {
+    if (!token) {
+      setPendingUsers([]);
+      setErrorMessage("Sign in as an organizer or admin to review pending volunteer hours.");
+      setLoading(false);
+      return;
+    }
+
     try {
       setLoading(true);
-      const response = await axios.get(`${backendUrl}/api/user/pending-hours`, {
+      setErrorMessage(null);
+      const apiBase = (backendUrl || "").replace(/\/$/, "");
+      const response = await axios.get(`${apiBase}/api/user/pending-hours`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       if (response.data.success) {
-        setPendingUsers(response.data.pendingHours);
+        setPendingUsers(normalizePendingHours(response.data.pendingHours));
+      } else {
+        setPendingUsers([]);
+        setErrorMessage(response.data.message || "Failed to load approval queue");
       }
     } catch (error) {
-      toast.error("Failed to sync approval queue");
+      const msg = error?.response?.data?.message || "Failed to sync approval queue";
+      setErrorMessage(msg);
+      toast.error(msg);
     } finally {
       setLoading(false);
     }
@@ -43,16 +100,17 @@ const AdminPendingHours = () => {
     const actionKey = `${action}-${userId}-${pendingHourId}`;
     setProcessingAction(actionKey);
     try {
+      const apiBase = (backendUrl || "").replace(/\/$/, "");
       const endpoint = action === 'approve' ? 'approve-hours' : 'reject-hours';
       await axios.put(
-        `${backendUrl}/api/user/${endpoint}/${userId}/${pendingHourId}`,
+        `${apiBase}/api/user/${endpoint}/${userId}/${pendingHourId}`,
         {},
         { headers: { Authorization: `Bearer ${token}` } }
       );
       toast.success(action === 'approve' ? "Hours verified" : "Hours dismissed");
       fetchPendingHours();
     } catch (error) {
-      toast.error(`Action failed: ${error.message}`);
+      toast.error(error?.response?.data?.message || `Action failed: ${error.message}`);
     } finally {
       setProcessingAction(null);
     }
@@ -77,6 +135,12 @@ const AdminPendingHours = () => {
         </div>
       </div>
 
+      {errorMessage && (
+        <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-700">
+          {errorMessage}
+        </div>
+      )}
+
       <AnimatePresence>
         {pendingUsers.length === 0 ? (
           <motion.div 
@@ -95,7 +159,7 @@ const AdminPendingHours = () => {
             {pendingUsers.map((user) => (
               <motion.div
                 layout
-                key={user._id}
+                key={user.id}
                 className="bg-white rounded-[40px] p-8 border border-slate-100 shadow-sm hover:shadow-xl hover:shadow-slate-200/50 transition-all"
               >
                 <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-8 border-b border-slate-50 pb-8">
@@ -122,7 +186,7 @@ const AdminPendingHours = () => {
                     .filter((entry) => entry.status === "pending")
                     .map((entry) => (
                       <div
-                        key={entry._id}
+                        key={entry.id}
                         className="group flex flex-col md:flex-row items-center justify-between p-6 rounded-[32px] bg-slate-50/50 hover:bg-white border border-transparent hover:border-slate-100 transition-all"
                       >
                         <div className="flex items-center gap-6 mb-4 md:mb-0">
@@ -146,11 +210,11 @@ const AdminPendingHours = () => {
 
                         <div className="flex gap-3">
                           <button
-                            onClick={() => handleAction(user._id, entry._id, 'approve')}
-                            disabled={processingAction === `approve-${user._id}-${entry._id}`}
+                            onClick={() => handleAction(user.id, entry.id, 'approve')}
+                            disabled={processingAction === `approve-${user.id}-${entry.id}`}
                             className="bg-emerald-600 text-white px-8 py-3 rounded-2xl font-black text-sm shadow-lg shadow-emerald-500/20 flex items-center gap-2 hover:bg-emerald-700 transition-all active:scale-95 disabled:opacity-50"
                           >
-                            {processingAction === `approve-${user._id}-${entry._id}` 
+                            {processingAction === `approve-${user.id}-${entry.id}` 
                               ? <div className="w-4 h-4 border-2 border-white/20 border-t-white rounded-full animate-spin" />
                               : <HiOutlineCheck size={18} />
                             }
@@ -158,11 +222,11 @@ const AdminPendingHours = () => {
                           </button>
 
                           <button
-                            onClick={() => handleAction(user._id, entry._id, 'reject')}
-                            disabled={processingAction === `reject-${user._id}-${entry._id}`}
+                            onClick={() => handleAction(user.id, entry.id, 'reject')}
+                            disabled={processingAction === `reject-${user.id}-${entry.id}`}
                             className="bg-white text-rose-600 border-2 border-rose-50 px-8 py-3 rounded-2xl font-black text-sm hover:bg-rose-50 transition-all active:scale-95 disabled:opacity-50 flex items-center gap-2"
                           >
-                            {processingAction === `reject-${user._id}-${entry._id}`
+                            {processingAction === `reject-${user.id}-${entry.id}`
                               ? <div className="w-4 h-4 border-2 border-rose-600/20 border-t-rose-600 rounded-full animate-spin" />
                               : <HiOutlineX size={18} />
                             }

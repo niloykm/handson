@@ -459,6 +459,19 @@ export const AppcontextProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   };
 
   const joinEvent = async (eventId: string) => {
+    if (token && backendUrl) {
+      try {
+        await axios.post(apiUrl(`/api/event/join/${eventId}`), {}, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+      } catch (e: any) {
+        return {
+          success: false,
+          message: e?.response?.data?.message || "Unable to join event",
+        };
+      }
+    }
+
     // Generate digital ticket and store in localStorage
     const ev = (events as any[]).find((e: any) => (e._id || e.id) === eventId) || SEED_EVENTS[0];
     const ticketId = `HO-${Math.floor(1000 + Math.random() * 9000)}-TK`;
@@ -481,7 +494,7 @@ export const AppcontextProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       saveStoredTickets([newTicket, ...currentTickets]);
     }
 
-    // Optimistically update events state
+    // Update local events state
     setEvents((prev: any) => {
       const updated = prev.map((item: any) => {
         if ((item._id || item.id) === eventId) {
@@ -499,16 +512,6 @@ export const AppcontextProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       saveStoredEvents(updated);
       return updated;
     });
-
-    try {
-      if (token) {
-        await axios.post(apiUrl(`/api/event/join/${eventId}`), {}, {
-          headers: { Authorization: `Bearer ${token}` },
-        });
-      }
-    } catch (e) {
-      console.warn("Unable to sync event join with server:", e);
-    }
 
     return { success: true, message: "Joined event! Volunteer ticket issued." };
   };

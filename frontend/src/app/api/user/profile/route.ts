@@ -1,60 +1,80 @@
 import { NextResponse } from "next/server";
-import { seedUsers } from "@/lib/data";
 
 export const dynamic = "force-dynamic";
 
+const getBackendBase = () =>
+  (process.env.BACKEND_URL || process.env.NEXT_PUBLIC_BACKEND_URL || "").replace(/\/$/, "");
+
 export async function GET(request: Request) {
   const authHeader = request.headers.get("authorization") || "";
-  const token = authHeader.replace("Bearer ", "").trim();
-
-  let user = seedUsers[0];
-  if (token && token.includes(".")) {
-    try {
-      const payload = JSON.parse(atob(token.split(".")[1]));
-      if (payload.email) {
-        const found = seedUsers.find((u) => u.email === payload.email);
-        if (found) {
-          user = found;
-        } else {
-          user = { ...seedUsers[0], name: payload.name || "Volunteer", email: payload.email };
-        }
-      }
-    } catch (e) {
-      user = seedUsers[0];
-    }
+  if (!authHeader.startsWith("Bearer ") || !authHeader.slice(7).trim()) {
+    return NextResponse.json(
+      { success: false, message: "Authorization token required" },
+      { status: 401 }
+    );
   }
 
-  return NextResponse.json({
-    success: true,
-    user
-  });
+  const backend = getBackendBase();
+  if (!backend) {
+    return NextResponse.json(
+      { success: false, message: "Authentication requires backend service" },
+      { status: 401 }
+    );
+  }
+
+  try {
+    const upstream = await fetch(`${backend}/api/user/profile`, {
+      method: "GET",
+      headers: { Authorization: authHeader },
+      cache: "no-store",
+    });
+    const data = await upstream.json().catch(() => ({ success: false, message: "Invalid backend response" }));
+    return NextResponse.json(data, { status: upstream.status });
+  } catch {
+    return NextResponse.json(
+      { success: false, message: "Backend service unavailable" },
+      { status: 502 }
+    );
+  }
 }
 
 export async function PUT(request: Request) {
-  try {
-    const body = await request.json();
-    const { name, email, avatar, skills, causes, bio } = body;
-
-    const seedUser = seedUsers[0] as any;
-    const updatedUser = {
-      ...seedUser,
-      name: name || seedUser.name,
-      email: email || seedUser.email,
-      avatar: avatar || seedUser.avatar || "",
-      skills: skills || seedUser.skills || [],
-      causes: causes || seedUser.causes || [],
-      bio: bio || "Dedicated community volunteer."
-    };
-
-    return NextResponse.json({
-      success: true,
-      message: "Profile updated successfully!",
-      user: updatedUser
-    });
-  } catch (error) {
+  const authHeader = request.headers.get("authorization") || "";
+  if (!authHeader.startsWith("Bearer ") || !authHeader.slice(7).trim()) {
     return NextResponse.json(
-      { success: false, message: "Failed to update profile" },
-      { status: 500 }
+      { success: false, message: "Authorization token required" },
+      { status: 401 }
+    );
+  }
+
+  const backend = getBackendBase();
+  if (!backend) {
+    return NextResponse.json(
+      { success: false, message: "Authentication requires backend service" },
+      { status: 401 }
+    );
+  }
+
+  try {
+    const body = await request.json().catch(() => null);
+    if (!body || typeof body !== "object") {
+      return NextResponse.json({ success: false, message: "Invalid request body" }, { status: 400 });
+    }
+
+    const upstream = await fetch(`${backend}/api/user/profile`, {
+      method: "PUT",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: authHeader,
+      },
+      body: JSON.stringify(body),
+    });
+    const data = await upstream.json().catch(() => ({ success: false, message: "Invalid backend response" }));
+    return NextResponse.json(data, { status: upstream.status });
+  } catch {
+    return NextResponse.json(
+      { success: false, message: "Backend service unavailable" },
+      { status: 502 }
     );
   }
 }

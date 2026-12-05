@@ -129,7 +129,15 @@ function EventDetail() {
 
   const participantsCount = event.participants?.length || 0;
   const maxParticipants = parseInt(event.maxParticipants) || 0;
-  const progress = Math.min((participantsCount / maxParticipants) * 100, 100);
+  const progress = maxParticipants > 0 ? Math.min((participantsCount / maxParticipants) * 100, 100) : 0;
+  const organizerName =
+    typeof event.organizer === "string"
+      ? event.organizer
+      : event.organizer?.name || event.creator?.name || event.createdBy?.name || "Community Organizer";
+  const heroImage =
+    event.thumbnail ||
+    event.image ||
+    "https://images.unsplash.com/photo-1618477461853-cf6ed80faba5?auto=format&fit=crop&w=1200&q=80";
   /* clientNow moved above */
   const isEventPast = clientNow ? new Date(event.date) < clientNow : false;
 
@@ -141,11 +149,7 @@ function EventDetail() {
     >
       {/* Hero Section */}
       <div className="relative h-[45vh] lg:h-[60vh] overflow-hidden bg-gradient-to-br from-blue-600 to-indigo-800">
-        {event.image ? (
-          <img src={event.image} alt={event.title} className="w-full h-full object-cover" />
-        ) : (
-          <img src="https://res.cloudinary.com/demo/image/upload/sample.jpg" alt="Event placeholder" className="w-full h-full object-cover" />
-        )}
+        <img src={heroImage} alt={event.title} className="w-full h-full object-cover" />
         <div className="absolute inset-0 bg-gradient-to-t from-slate-900/80 via-slate-900/20 to-transparent" />
         
         <div className="absolute top-8 left-4 lg:left-10 flex gap-4">
@@ -345,10 +349,10 @@ function EventDetail() {
                 <h4 className="text-sm font-black text-slate-900 uppercase tracking-widest mb-6">Organizer</h4>
                 <div className="flex items-center gap-4 p-4 bg-slate-50 dark:bg-zinc-800 rounded-3xl">
                   <div className="w-12 h-12 bg-blue-600 rounded-2xl flex items-center justify-center text-white font-black text-xl shadow-lg shadow-blue-500/20">
-                    {(event.organizer || (event.createdBy?.name) || "C").charAt(0)}
+                    {organizerName.charAt(0)}
                   </div>
                   <div>
-                    <p className="font-bold text-slate-900 dark:text-white">{event.organizer || event.createdBy?.name || "Community Organizer"}</p>
+                    <p className="font-bold text-slate-900 dark:text-white">{organizerName}</p>
                     <p className="text-xs text-slate-400 dark:text-gray-400 font-bold uppercase tracking-widest">Verified Partner</p>
                   </div>
                 </div>

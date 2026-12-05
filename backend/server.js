@@ -43,8 +43,8 @@ app.use(["/api/team", "/team"], teamRouter);
 app.use(["/api/chat", "/chat"], chatRouter);
 app.use(["/api/payment", "/payment"], paymentRouter);
 
-// Start server if not running under Vercel serverless environment
-if (!process.env.VERCEL) {
+// Start server if not running under Vercel serverless environment or test runner
+if (!process.env.VERCEL && !process.env.SKIP_LISTEN) {
   app.listen(port, () => {
     console.log(`Server is running on port ${port}`);
   });

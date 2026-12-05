@@ -10,13 +10,24 @@ export const createCheckoutSession = async (req, res) => {
       return res.status(401).json({ success: false, message: "Unauthorized" });
     }
 
-    if (!amount) {
-      return res.status(400).json({ success: false, message: "Amount is required" });
+    const parsedAmount = Number(amount);
+    if (!Number.isFinite(parsedAmount) || parsedAmount <= 0) {
+      return res.status(400).json({ success: false, message: "A positive numeric amount is required" });
+    }
+
+    const rawSuccessUrl = typeof successUrl === "string" ? successUrl.trim() : "/support";
+    const isSafeUrl =
+      (rawSuccessUrl.startsWith("/") && !rawSuccessUrl.startsWith("//")) ||
+      rawSuccessUrl.startsWith("http://") ||
+      rawSuccessUrl.startsWith("https://");
+    if (!isSafeUrl) {
+      return res.status(400).json({ success: false, message: "Invalid successUrl" });
     }
 
     // Generate a mock checkout URL and session ID
     const sessionId = "mock_session_" + Math.random().toString(36).substring(2, 15);
-    const mockCheckoutUrl = `${successUrl}?session_id=${sessionId}&amount=${amount}&eventId=${eventId || ""}`;
+    const separator = rawSuccessUrl.includes("?") ? "&" : "?";
+    const mockCheckoutUrl = `${rawSuccessUrl}${separator}session_id=${sessionId}&amount=${parsedAmount}&eventId=${encodeURIComponent(eventId || "")}`;
 
     return res.status(200).json({
       success: true,

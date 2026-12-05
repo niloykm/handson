@@ -17,6 +17,10 @@ const authUser = async (req, res, next) => {
 
     const token = authHeader.split(" ")[1];
 
+    if (!process.env.JWT_SECRET) {
+      return res.status(500).json({ message: "Authentication service misconfigured" });
+    }
+
     let decoded;
     try {
       decoded = jwt.verify(token, process.env.JWT_SECRET);

@@ -152,11 +152,15 @@ const updateUser = async (req, res) => {
       return res.status(400).json({ success: false, message: "Name and email are required" });
     }
 
+    if (!validator.isEmail(String(email))) {
+      return res.status(400).json({ success: false, message: "Invalid email" });
+    }
+
     const updatedUser = await prisma.user.update({
       where: { id: req.user.id },
       data: {
-        name,
-        email,
+        name: String(name),
+        email: String(email),
         ...(skills && { skills: JSON.stringify(skills) }),
         ...(causes && { causes: JSON.stringify(causes) })
       }
@@ -168,6 +172,9 @@ const updateUser = async (req, res) => {
 
     res.status(200).json({ success: true, user: userWithoutPassword });
   } catch (error) {
+    if (error?.code === "P2002") {
+      return res.status(409).json({ success: false, message: "Email is already in use" });
+    }
     console.log("ERROR in updateUser:", error);
     res.status(500).json({ success: false, message: "Internal server error" });
   }
@@ -262,31 +269,38 @@ const approveHours = async (req, res) => {
 
     const pointsEarned = Math.round(pendingHour.hours * 20);
 
-    const [updatedPendingHour, updatedUser] = await prisma.$transaction([
-      prisma.pendingHour.update({
-        where: { id: pendingHourId },
+    const updatedUser = await prisma.$transaction(async (tx) => {
+      const claim = await tx.pendingHour.updateMany({
+        where: { id: pendingHourId, userId, status: "pending" },
         data: {
           status: "approved",
           verifications: JSON.stringify(verifications),
         },
-      }),
-      prisma.user.update({
+      });
+
+      if (claim.count === 0) {
+        throw { status: 400, message: "Pending hour entry has already been reviewed" };
+      }
+
+      const nextUser = await tx.user.update({
         where: { id: userId },
         data: {
           volunteerHours: { increment: pendingHour.hours },
           points: { increment: pointsEarned },
         },
         include: { pendingHours: true },
-      }),
-    ]);
+      });
 
-    await prisma.notification.create({
-      data: {
-        type: "application",
-        title: "Hours Approved",
-        message: `Your pending hours have been approved! You earned ${pointsEarned} points.`,
-        userId: userId,
-      },
+      await tx.notification.create({
+        data: {
+          type: "application",
+          title: "Hours Approved",
+          message: `Your pending hours have been approved! You earned ${pointsEarned} points.`,
+          userId: userId,
+        },
+      });
+
+      return nextUser;
     });
 
     res.status(200).json({
@@ -299,6 +313,9 @@ const approveHours = async (req, res) => {
       },
     });
   } catch (error) {
+    if (error && error.status) {
+      return res.status(error.status).json({ success: false, message: error.message });
+    }
     console.error("Error approving hours:", error);
     res.status(500).json({ success: false, message: "Error approving hours", error: error.message });
   }
@@ -351,31 +368,45 @@ const rejectHours = async (req, res) => {
       verifications.push(reviewerId);
     }
 
-    const updatedPendingHour = await prisma.pendingHour.update({
-      where: { id: pendingHourId },
-      data: {
-        status: "rejected",
-        verifications: JSON.stringify(verifications),
-      },
-    });
+    const user = await prisma.$transaction(async (tx) => {
+      const claim = await tx.pendingHour.updateMany({
+        where: { id: pendingHourId, userId, status: "pending" },
+        data: {
+          status: "rejected",
+          verifications: JSON.stringify(verifications),
+        },
+      });
 
-    const user = await prisma.user.findUnique({ where: { id: userId }, include: { pendingHours: true } });
+      if (claim.count === 0) {
+        throw { status: 400, message: "Pending hour entry has already been reviewed" };
+      }
 
-    await prisma.notification.create({
-      data: {
-        type: "application",
-        title: "Hours Rejected",
-        message: `Your pending hours have been rejected.`,
-        userId: userId,
-      },
+      const nextUser = await tx.user.findUnique({
+        where: { id: userId },
+        include: { pendingHours: true },
+      });
+
+      await tx.notification.create({
+        data: {
+          type: "application",
+          title: "Hours Rejected",
+          message: `Your pending hours have been rejected.`,
+          userId: userId,
+        },
+      });
+
+      return nextUser;
     });
 
     res.status(200).json({
       success: true,
       message: "Hours have been rejected",
-      pendingHours: user.pendingHours,
+      pendingHours: user?.pendingHours || [],
     });
   } catch (error) {
+    if (error && error.status) {
+      return res.status(error.status).json({ success: false, message: error.message });
+    }
     console.error("Error rejecting hours:", error);
     res.status(500).json({ success: false, message: "Error rejecting hours", error: error.message });
   }

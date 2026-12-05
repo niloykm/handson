@@ -286,6 +286,7 @@ export const updateHelp = async (req, res) => {
   try {
     const helpId = req.params.id;
     const userId = req.user.id;
+    const body = req.body || {};
 
     const helpRequest = await prisma.helpRequest.findUnique({ where: { id: helpId } });
 
@@ -297,9 +298,45 @@ export const updateHelp = async (req, res) => {
       return res.status(403).json({ success: false, message: "You are not authorized to update this help request" });
     }
 
+    const allowedUpdates = {};
+    const stringFields = [
+      "title",
+      "description",
+      "location",
+      "urgencyLevel",
+      "status",
+      "category",
+      "contactInfo",
+    ];
+    for (const field of stringFields) {
+      if (body[field] !== undefined) {
+        allowedUpdates[field] = String(body[field]);
+      }
+    }
+
+    if (body.latitude !== undefined) {
+      const lat = Number(body.latitude);
+      if (Number.isNaN(lat)) {
+        return res.status(400).json({ success: false, message: "Invalid latitude" });
+      }
+      allowedUpdates.latitude = lat;
+    }
+
+    if (body.longitude !== undefined) {
+      const lng = Number(body.longitude);
+      if (Number.isNaN(lng)) {
+        return res.status(400).json({ success: false, message: "Invalid longitude" });
+      }
+      allowedUpdates.longitude = lng;
+    }
+
+    if (Object.keys(allowedUpdates).length === 0) {
+      return res.status(400).json({ success: false, message: "No valid update fields provided" });
+    }
+
     const updatedHelp = await prisma.helpRequest.update({
       where: { id: helpId },
-      data: req.body
+      data: allowedUpdates,
     });
 
     res.status(200).json({
